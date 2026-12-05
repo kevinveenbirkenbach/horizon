@@ -1,0 +1,5 @@
+---
+# nocheck: info-media self-written privacy tile proxy; no demo video
+logo:
+  class: fa-solid fa-mountain-sun
+homepage: https://github.com/kevinveenbirkenbach/horizon

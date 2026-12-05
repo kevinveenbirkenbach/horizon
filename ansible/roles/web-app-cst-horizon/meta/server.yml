@@ -1,0 +1,5 @@
+---
+# 404 is the healthy root response: the proxy only answers under /elevation/ and /map/.
+status_codes:
+  default:
+    - 404

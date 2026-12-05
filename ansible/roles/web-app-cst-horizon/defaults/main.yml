@@ -1,0 +1,28 @@
+---
+# Param HORIZON_ELEVATION_UPSTREAM: base URL of the Terrarium-encoded
+#   elevation tiles; the proxy appends `/{z}/{x}/{y}.png`. The AWS Open Data
+#   Terrain Tiles need no key and set no usage cap.
+HORIZON_ELEVATION_UPSTREAM: "https://s3.amazonaws.com/elevation-tiles-prod/terrarium"
+
+# Param HORIZON_MAP_UPSTREAM: base URL of the raster map tiles; the proxy
+#   appends `/{z}/{x}/{y}.png`. The OpenStreetMap standard tiles accept a
+#   caching proxy that sends a valid User-Agent and shows the attribution.
+HORIZON_MAP_UPSTREAM: "https://tile.openstreetmap.org"
+
+# Param HORIZON_USER_AGENT: User-Agent of every upstream request; the
+#   OpenStreetMap tile usage policy requires one that identifies the
+#   application and a contact.
+HORIZON_USER_AGENT: "horizon-tile-proxy/0.1 (+https://github.com/kevinveenbirkenbach/horizon)"
+
+# Param HORIZON_CORS_ORIGIN_PATTERN: PCRE an `Origin` must match to read the
+#   tiles cross-origin; other origins get no Access-Control-Allow-Origin.
+#   The primary domain and its subdomains are the deployment's own pages.
+HORIZON_CORS_ORIGIN_PATTERN: "^https://([a-z0-9-]+\\.)*{{ DOMAIN_PRIMARY | regex_escape }}$"
+
+# Param HORIZON_RATE: sustained tile requests per second and client address.
+#   One skyline and one map ground load at most 32 tiles.
+HORIZON_RATE: 10
+
+# Param HORIZON_BURST: tile requests a client may send at once above the
+#   rate before it gets HTTP 429; two full loads fit.
+HORIZON_BURST: 64

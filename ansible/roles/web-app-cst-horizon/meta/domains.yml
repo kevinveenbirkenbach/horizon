@@ -1,0 +1,4 @@
+---
+canonical:
+  - horizon.{{ DOMAIN_PRIMARY }}
+aliases: []

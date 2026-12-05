@@ -1,0 +1,13 @@
+---
+- include_tasks: utils/once/flag.yml
+
+- name: "🚦 Declare the tile rate zone of '{{ application_id }}'"
+  stack_host_template:
+    src: zones.conf.j2
+    dest: "{{ [lookup('nginx', 'directories.configuration.global'), 'horizon-' ~ application_id ~ '.conf'] | path_join }}"
+  notify: restart-openresty
+
+- name: "🧱 Load the stack of '{{ application_id }}'"
+  ansible.builtin.include_role:
+    name: svc-stack
+    tasks_from: consumer.yml

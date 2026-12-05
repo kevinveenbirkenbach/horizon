@@ -1,0 +1,7 @@
+---
+application_id: "web-app-cst-horizon"
+domain: "{{ lookup('domain', application_id) }}"
+HORIZON_RATE_ZONE: "horizon_tiles"
+HORIZON_LAYERS:
+  - {name: elevation, upstream: "{{ HORIZON_ELEVATION_UPSTREAM }}"}
+  - {name: map, upstream: "{{ HORIZON_MAP_UPSTREAM }}"}

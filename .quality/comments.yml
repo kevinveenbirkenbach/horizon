@@ -1,0 +1,3 @@
+directives:
+  - tool: infinito core lints
+    spellings: ['nocheck:\s*(?:role-files-layout|info-media|garbage-collector-required|playwright-service-flag|dynamic-flag|design-off|prometheus-scrape|variants-coverage|bond-baseline|semaphore-contract)\b[ \t:,-]*\S.*']
