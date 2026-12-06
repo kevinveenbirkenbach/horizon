@@ -8,8 +8,10 @@ export const MIN_TILE_METERS = 16700;
 export const MAX_ZOOM = 15;
 export const CIRCUMFERENCE = 40075016.686;
 export const CACHE_PREFIX = "horizon:v1:";
+export const CACHE_DAYS = 30;
+export const DAY = 86400000;
 export const credits = {
-  elevation: "Terrain Tiles: Mapzen and AWS Open Data, from SRTM, GMTED2010, ETOPO1, NED, 3DEP, ArcticDEM, EU-DEM and others",
+  elevation: "Terrain Tiles: Mapzen and AWS Open Data; ArcticDEM from DigitalGlobe, Inc. imagery, NSF awards 1043681, 1559691 and 1542736; © Commonwealth of Australia (Geoscience Australia) 2017; © offene Daten Österreichs, Digitales Geländemodell (DGM) Österreich; Open Government Licence – Canada; Copernicus data and information funded by the European Union, EU-DEM layers; ETOPO1 by U.S. NOAA; INEGI, Continental relief, 2016; Crown copyright 2011 Land Information New Zealand and the New Zealand Government; © Kartverket; © Environment Agency copyright and/or database right 2015; 3DEP, GMTED2010 and SRTM courtesy of the U.S. Geological Survey",
   elevationUrl: "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
   map: "© OpenStreetMap contributors",
   mapUrl: "https://www.openstreetmap.org/copyright",
@@ -127,15 +129,19 @@ async function layer(tiles, name, place, zoom, signal) {
 function remembered(key) {
   try {
     const value = JSON.parse(globalThis.localStorage.getItem(key));
-    return Array.isArray(value) && value.length === 360 ? value : null;
+    if (Array.isArray(value?.profile) && value.profile.length === 360 && Date.now() - value.at < CACHE_DAYS * DAY) {
+      return value.profile;
+    }
+    globalThis.localStorage.removeItem(key);
   } catch {
     return null;
   }
+  return null;
 }
 
 function remember(key, profile) {
   try {
-    globalThis.localStorage.setItem(key, JSON.stringify(profile));
+    globalThis.localStorage.setItem(key, JSON.stringify({at: Date.now(), profile}));
   } catch {
     return;
   }

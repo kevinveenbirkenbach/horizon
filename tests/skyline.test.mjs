@@ -1,6 +1,6 @@
 import {beforeEach, test} from "node:test";
 import assert from "node:assert/strict";
-import {EARTH, EYE, REFRACTION, destination, skyline, zoomFor} from "../horizon.mjs";
+import {CACHE_DAYS, DAY, EARTH, EYE, REFRACTION, destination, skyline, zoomFor} from "../horizon.mjs";
 import {MemoryStorage, elevationTiles, meters} from "./tiles.mjs";
 
 const BERLIN = {latitude: 52.5, longitude: 13.4};
@@ -44,6 +44,18 @@ test("a second call for the same rounded place loads no tile", async () => {
   assert.ok(loaded > 0);
   assert.equal(seen.length, loaded);
   assert.deepEqual(second, first);
+});
+
+test("a kept skyline older than the cache days loads its tiles again and is kept anew", async () => {
+  await skyline({...BERLIN, tiles: elevationTiles(() => 0, [])});
+  const [key] = globalThis.localStorage.keys();
+  const stale = Date.now() - CACHE_DAYS * DAY - 1;
+  globalThis.localStorage.setItem(key, JSON.stringify({at: stale, profile: Array(360).fill(9)}));
+  const seen = [];
+  const profile = await skyline({...BERLIN, tiles: elevationTiles(() => 0, seen)});
+  assert.ok(seen.length > 0);
+  assert.notEqual(profile[0], 9);
+  assert.ok(JSON.parse(globalThis.localStorage.getItem(key)).at > stale);
 });
 
 test("without a storage the skyline still computes", async () => {

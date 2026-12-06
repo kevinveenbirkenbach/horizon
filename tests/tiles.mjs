@@ -66,4 +66,12 @@ export class MemoryStorage {
   setItem(key, value) {
     this.#items.set(key, String(value));
   }
+
+  removeItem(key) {
+    this.#items.delete(key);
+  }
+
+  keys() {
+    return [...this.#items.keys()];
+  }
 }

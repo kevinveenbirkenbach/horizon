@@ -12,7 +12,8 @@ place never reaches a third party.
   angles in degrees, one per azimuth degree clockwise from north. Rays run
   every 100 m out to 25 km over Terrarium elevation tiles, with Earth
   curvature, 0.13 refraction and the eye 2 m above the ground. Results are
-  kept in `localStorage` per place rounded to 0.01 degrees.
+  kept in `localStorage` per place rounded to 0.01 degrees for `CACHE_DAYS` days;
+  an older entry is removed and computed again.
 - `ground({latitude, longitude, tiles, size, signal})`: resolves to a square
   canvas of `size` pixels with the map in an azimuthal equidistant layout,
   north up, the place at the centre and the 25 km skyline radius at the
