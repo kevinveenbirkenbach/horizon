@@ -23,7 +23,8 @@ library exports as `credits`.
 - **Attribution**: "© OpenStreetMap contributors", data under the Open
   Database License; see <https://www.openstreetmap.org/copyright>.
 - **Usage policy**: <https://operations.osmfoundation.org/policies/tiles/>.
-  The role meets it with a caching proxy (30 days), an identifying
+  The role meets it with a caching proxy that honours the server's
+  caching headers and revalidates expired tiles, an identifying
   User-Agent naming the deployment, its own origin as referrer, a
   per-client rate limit and the attribution above; heavy use
   needs an own tile server or a commercial provider set through

@@ -31,13 +31,17 @@ landscape around a visitor without telling a third party where they are.
    (operator 2026-12-06: nothing on the visitor's device, § 25 TDDDG;
    rejected: `localStorage`, which stores the place without consent).
 4. **Role**: `web-app-cst-horizon` runs an nginx cache in front of the
-   upstreams under `/elevation/` and `/map/`, keeps tiles for 30 days,
-   sends an identifying User-Agent, rate-limits per client and answers with
-   CORS for the configured origins only. Upstreams default to the AWS Open
-   Data Terrain Tiles (no key, no usage cap) and the OpenStreetMap standard
-   tiles, whose usage policy a caching proxy with attribution and a valid
-   User-Agent meets; both are variables. Rejected: browsers calling the
-   upstreams directly, because the upstream learns the visitor's place.
+   upstreams under `/elevation/` and `/map/`, keeps tiles as long as the
+   upstream's caching headers allow and revalidates expired ones (30 days
+   when the upstream sends none), sends an identifying User-Agent,
+   rate-limits per client and answers with CORS for the configured origins
+   only. Upstreams default to the AWS Open Data Terrain Tiles (no key, no
+   usage cap) and the OpenStreetMap standard tiles, whose usage policy a
+   caching proxy with attribution, a valid User-Agent and honoured caching
+   headers meets; both are variables. Rejected: browsers calling the
+   upstreams directly, because the upstream learns the visitor's place;
+   a fixed 30-day cache that ignores the headers (operator 2026-12-06,
+   decision fa83e3683a4c733d: OSM policy sections 3.2 and 5).
 5. **Credits**: the role's README and `credits` name Mapzen/AWS Terrain
    Tiles with their source list and "© OpenStreetMap contributors".
 

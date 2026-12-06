@@ -16,10 +16,12 @@ zoom `HORIZON_MAX_ZOOM`; every other path returns 404. Tiles go only to
 requests whose `Origin` matches `HORIZON_CORS_ORIGIN_PATTERN`, by default the
 primary domain and its subdomains, which also get the CORS grant with
 `Vary: Origin`, so a browser caches each tile per origin; a missing or
-foreign `Origin` gets 403. Each tile is fetched once from its upstream,
-whose TLS certificate is verified against `HORIZON_UPSTREAM_CA`, and kept
-30 days in the front proxy's shared cache (`X-Cache-Status: HIT` on later
-requests). Upstream requests carry `HORIZON_USER_AGENT`, the proxy's own
+foreign `Origin` gets 403. Each tile is fetched from its upstream, whose
+TLS certificate is verified against `HORIZON_UPSTREAM_CA`, and kept in the
+front proxy's shared cache as long as the upstream's `Cache-Control` and
+`Expires` allow, 30 days when it sends neither (`X-Cache-Status: HIT` on
+later requests); an expired tile is revalidated with a conditional
+request. Upstream requests carry `HORIZON_USER_AGENT`, the proxy's own
 origin as referrer, and no cookie, authorization or client identity.
 Clients are limited to `HORIZON_RATE` requests per second with a burst of
 `HORIZON_BURST`, above which they get HTTP 429.
@@ -47,8 +49,12 @@ inactive limit of the front proxy's cache zone.
   as `credits.elevation` of the library lists them.
 - Map: © OpenStreetMap contributors, see
   <https://www.openstreetmap.org/copyright>. The OpenStreetMap tile usage
-  policy (<https://operations.osmfoundation.org/policies/tiles/>) allows
-  this caching proxy; heavy use needs an own tile server set through
+  policy (<https://operations.osmfoundation.org/policies/tiles/>) does not
+  recommend own caching proxies; one in front of it must send a
+  contactable User-Agent and honour the server's caching headers, which
+  this proxy does with `HORIZON_USER_AGENT`, the upstream's
+  `Cache-Control` and `Expires`, and conditional requests for expired
+  tiles. Heavy use needs an own tile server set through
   `HORIZON_MAP_UPSTREAM`.
 
 ## Further Resources

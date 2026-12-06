@@ -43,7 +43,8 @@ const map = await ground({latitude: 47.42, longitude: 10.98, tiles, size: 512});
 
 `ansible/roles/web-app-cst-horizon` is an Infinito.Nexus custom role. It
 serves `horizon.<primary domain>` with `/elevation/` and `/map/`, caches
-every tile 30 days in the front proxy, sends an identifying User-Agent and
+every tile in the front proxy as long as the upstream's caching headers
+allow (30 days without them), sends an identifying User-Agent and
 its own origin as referrer, strips cookies and client identity, rate-limits
 per client and
 grants CORS only to the deployment's own origins. See its
