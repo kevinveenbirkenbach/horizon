@@ -4,8 +4,9 @@
 
 A same-origin caching proxy for elevation and map tiles. Pages that draw the
 real skyline or the map around a visitor with the `horizon` library load
-their tiles here, so the upstream tile services never learn where the
-visitor is.
+their tiles here, so the upstream tile services never see the visitor's
+address or browser. A tile missing from the cache is still fetched from
+upstream, which then learns the area of that tile, not who asked for it.
 
 ## Overview
 
@@ -13,8 +14,9 @@ The role adds the vhost `horizon.<primary domain>` to the front proxy. It
 answers only `/elevation/{z}/{x}/{y}.png` and `/map/{z}/{x}/{y}.png` up to
 zoom `HORIZON_MAX_ZOOM`; every other path returns 404. Tiles go only to
 requests whose `Origin` matches `HORIZON_CORS_ORIGIN_PATTERN`, by default the
-primary domain and its subdomains, which also get the CORS grant; a missing
-or foreign `Origin` gets 403. Each tile is fetched once from its upstream,
+primary domain and its subdomains, which also get the CORS grant with
+`Vary: Origin`, so a browser caches each tile per origin; a missing or
+foreign `Origin` gets 403. Each tile is fetched once from its upstream,
 whose TLS certificate is verified against `HORIZON_UPSTREAM_CA`, and kept
 30 days in the front proxy's shared cache (`X-Cache-Status: HIT` on later
 requests). Upstream requests carry `HORIZON_USER_AGENT`, the proxy's own

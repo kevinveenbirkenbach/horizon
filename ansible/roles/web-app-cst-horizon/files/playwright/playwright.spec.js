@@ -45,6 +45,7 @@ test("only the deployment's own origins get tiles; foreign, lookalike and missin
   const allowed = await page.request.get(`${horizonBaseUrl}/elevation/${TILE}`, { headers: { Origin: own } });
   expect(allowed.status()).toBe(200);
   expect(allowed.headers()["access-control-allow-origin"]).toBe(own);
+  expect(allowed.headers()["vary"], "a browser cache keeps one tile per origin").toMatch(/\bOrigin\b/);
   for (const origin of ["https://evil.example", `https://${primaryDomain}.evil.example`, null]) {
     const refused = await page.request.get(`${horizonBaseUrl}/elevation/${TILE}`, origin ? { headers: { Origin: origin } } : {});
     expect(refused.status(), `origin ${origin} must not get tiles`).toBe(403);
