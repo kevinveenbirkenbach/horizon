@@ -55,23 +55,3 @@ export class FakeCanvas {
     };
   }
 }
-
-export class MemoryStorage {
-  #items = new Map();
-
-  getItem(key) {
-    return this.#items.has(key) ? this.#items.get(key) : null;
-  }
-
-  setItem(key, value) {
-    this.#items.set(key, String(value));
-  }
-
-  removeItem(key) {
-    this.#items.delete(key);
-  }
-
-  keys() {
-    return [...this.#items.keys()];
-  }
-}

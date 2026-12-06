@@ -11,11 +11,13 @@ place never reaches a third party.
 - `skyline({latitude, longitude, tiles, signal})`: resolves to 360 elevation
   angles in degrees, one per azimuth degree clockwise from north. Rays run
   every 100 m out to 25 km over Terrarium elevation tiles, with Earth
-  curvature, 0.13 refraction and the eye 2 m above the ground. Results are
-  kept in `localStorage` per place rounded to 0.01 degrees for `CACHE_DAYS` days;
-  an older entry is removed and computed again.
+  curvature, 0.13 refraction and the eye 2 m above the ground; water depths
+  below sea level count as sea level. Results are
+  kept in memory per tile source and place rounded to 0.01 degrees for the
+  page's lifetime; nothing is stored on the visitor's device.
 - `ground({latitude, longitude, tiles, size, signal})`: resolves to a square
-  canvas of `size` pixels with the map in an azimuthal equidistant layout,
+  `OffscreenCanvas` of `size` pixels, a canvas element where the browser has
+  none (draw either with `drawImage` or read it with `getImageData`) with the map in an azimuthal equidistant layout,
   north up, the place at the centre and the 25 km skyline radius at the
   edge; outside that circle it stays transparent.
 - `credits`: the attribution texts and links a page must show while it draws
@@ -41,15 +43,16 @@ const map = await ground({latitude: 47.42, longitude: 10.98, tiles, size: 512});
 
 `ansible/roles/web-app-cst-horizon` is an Infinito.Nexus custom role. It
 serves `horizon.<primary domain>` with `/elevation/` and `/map/`, caches
-every tile 30 days in the front proxy, sends an identifying User-Agent,
-strips cookies, referrer and client identity, rate-limits per client and
+every tile 30 days in the front proxy, sends an identifying User-Agent and
+its own origin as referrer, strips cookies and client identity, rate-limits
+per client and
 grants CORS only to the deployment's own origins. See its
 [README](ansible/roles/web-app-cst-horizon/README.md).
 
 ## Development
 
 ```sh
-node --test tests/
+node --test "tests/*.test.mjs"
 ```
 
 Requirements live in [docs/requirements/](docs/requirements/); third-party

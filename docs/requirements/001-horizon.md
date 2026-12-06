@@ -26,8 +26,10 @@ landscape around a visitor without telling a third party where they are.
    eye 2 m above the ground at the place. The zoom is the highest whose tile
    at the place's latitude is at least 16.7 km wide (zoom 11 near the
    equator, 10 at mid latitudes, 9 in the far north), so the 50 km circle
-   never needs more than 4 by 4 tiles. Results are cached per place rounded
-   to 0.01 degrees in `localStorage`.
+   never needs more than 4 by 4 tiles. Results are cached per tile source
+   and place rounded to 0.01 degrees in memory for the page's lifetime
+   (operator 2026-12-06: nothing on the visitor's device, § 25 TDDDG;
+   rejected: `localStorage`, which stores the place without consent).
 4. **Role**: `web-app-cst-horizon` runs an nginx cache in front of the
    upstreams under `/elevation/` and `/map/`, keeps tiles for 30 days,
    sends an identifying User-Agent, rate-limits per client and answers with

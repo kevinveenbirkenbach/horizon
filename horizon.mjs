@@ -7,11 +7,8 @@ export const TILE = 256;
 export const MIN_TILE_METERS = 16700;
 export const MAX_ZOOM = 15;
 export const CIRCUMFERENCE = 40075016.686;
-export const CACHE_PREFIX = "horizon:v1:";
-export const CACHE_DAYS = 30;
-export const DAY = 86400000;
 export const credits = {
-  elevation: "Terrain Tiles: Mapzen and AWS Open Data; ArcticDEM from DigitalGlobe, Inc. imagery, NSF awards 1043681, 1559691 and 1542736; © Commonwealth of Australia (Geoscience Australia) 2017; © offene Daten Österreichs, Digitales Geländemodell (DGM) Österreich; Open Government Licence – Canada; Copernicus data and information funded by the European Union, EU-DEM layers; ETOPO1 by U.S. NOAA; INEGI, Continental relief, 2016; Crown copyright 2011 Land Information New Zealand and the New Zealand Government; © Kartverket; © Environment Agency copyright and/or database right 2015; 3DEP, GMTED2010 and SRTM courtesy of the U.S. Geological Survey",
+  elevation: "Terrain Tiles: Mapzen and AWS Open Data; ArcticDEM from DigitalGlobe, Inc. imagery, NSF awards 1043681, 1559691 and 1542736; © Commonwealth of Australia (Geoscience Australia) 2017; © offene Daten Österreichs, Digitales Geländemodell (DGM) Österreich; Canada terrain data contains information licensed under the Open Government Licence – Canada; Copernicus data and information funded by the European Union, EU-DEM layers; ETOPO1 by U.S. NOAA; INEGI, Continental relief, 2016; New Zealand terrain data Copyright 2011 Crown copyright (c) Land Information New Zealand and the New Zealand Government (All rights reserved); © Kartverket; United Kingdom terrain data © Environment Agency copyright and/or database right 2015. All rights reserved; 3DEP, GMTED2010 and SRTM courtesy of the U.S. Geological Survey",
   elevationUrl: "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
   map: "© OpenStreetMap contributors",
   mapUrl: "https://www.openstreetmap.org/copyright",
@@ -126,26 +123,7 @@ async function layer(tiles, name, place, zoom, signal) {
   };
 }
 
-function remembered(key) {
-  try {
-    const value = JSON.parse(globalThis.localStorage.getItem(key));
-    if (Array.isArray(value?.profile) && value.profile.length === 360 && Date.now() - value.at < CACHE_DAYS * DAY) {
-      return value.profile;
-    }
-    globalThis.localStorage.removeItem(key);
-  } catch {
-    return null;
-  }
-  return null;
-}
-
-function remember(key, profile) {
-  try {
-    globalThis.localStorage.setItem(key, JSON.stringify({at: Date.now(), profile}));
-  } catch {
-    return;
-  }
-}
+const skylines = new Map();
 
 export function rayAngle(height, place, eye, azimuth) {
   let best = -90;
@@ -162,18 +140,24 @@ export function rayAngle(height, place, eye, azimuth) {
 
 export async function skyline({latitude, longitude, tiles, signal}) {
   const place = rounded(latitude, longitude);
-  const key = `${CACHE_PREFIX}${place.latitude.toFixed(2)},${place.longitude.toFixed(2)}`;
+  const key = `${place.latitude.toFixed(2)},${place.longitude.toFixed(2)}`;
   signal?.throwIfAborted();
-  const kept = remembered(key);
+  const kept = skylines.get(tiles)?.get(key);
   if (kept) {
     return kept;
   }
   const pick = await layer(tiles, "elevation", place, zoomFor(place.latitude), signal);
-  const height = (lat, lon) => terrarium(pick(lat, lon));
+  const height = (lat, lon) => {
+    const meters = terrarium(pick(lat, lon));
+    return meters === null ? null : Math.max(0, meters);
+  };
   const base = height(place.latitude, place.longitude);
   const eye = (base === null ? 0 : base) + EYE;
   const profile = Array.from({length: 360}, (_, azimuth) => Math.round(rayAngle(height, place, eye, azimuth) * 100) / 100);
-  remember(key, profile);
+  if (!skylines.has(tiles)) {
+    skylines.set(tiles, new Map());
+  }
+  skylines.get(tiles).set(key, profile);
   return profile;
 }
 

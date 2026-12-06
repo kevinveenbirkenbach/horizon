@@ -24,18 +24,25 @@ server
 
 {% for layer in HORIZON_LAYERS %}
 {% set upstream = layer.upstream | urlsplit %}
-  location ~ "^/{{ layer.name }}/(?<horizon_z>[0-9]{1,2})/(?<horizon_x>[0-9]{1,7})/(?<horizon_y>[0-9]{1,7})\.png$"
+  location ~ "^/{{ layer.name }}/(?<horizon_z>{{ range(HORIZON_MAX_ZOOM + 1) | reverse | join('|') }})/(?<horizon_x>[0-9]{1,7})/(?<horizon_y>[0-9]{1,7})\.png$"
   {
     limit_req zone={{ HORIZON_RATE_ZONE }} burst={{ HORIZON_BURST }} nodelay;
+    if ($horizon_cors_origin = "")
+    {
+      return 403;
+    }
     resolver {{ NETWORK_PUBLIC_DNS_RESOLVERS | join(' ') }} ipv6={{ NETWORK_IPV6_ENABLED | on_off }} valid=300s;
-    set $horizon_upstream_{{ loop.index }} {{ upstream.hostname }};
+    set $horizon_upstream_{{ loop.index }} {{ upstream.hostname }}{{ (':' ~ upstream.port) if upstream.port else '' }};
     proxy_pass {{ upstream.scheme }}://$horizon_upstream_{{ loop.index }}{{ upstream.path | regex_replace('/+$', '') }}/$horizon_z/$horizon_x/$horizon_y.png;
     proxy_ssl_server_name on;
     proxy_ssl_name {{ upstream.hostname }};
+    proxy_ssl_verify on;
+    proxy_ssl_verify_depth 3;
+    proxy_ssl_trusted_certificate {{ HORIZON_UPSTREAM_CA }};
     proxy_set_header Host {{ upstream.hostname }};
     proxy_set_header User-Agent "{{ HORIZON_USER_AGENT }}";
     proxy_set_header Cookie "";
-    proxy_set_header Referer "";
+    proxy_set_header Referer "https://{{ domain }}/";
     proxy_set_header Authorization "";
     {% include 'roles/sys-svc-proxy/templates/headers/identity_request_strips.conf.j2' %}
     {% include 'roles/sys-svc-proxy/templates/headers/upstream_strips.conf.j2' %}

@@ -11,13 +11,23 @@ HORIZON_MAP_UPSTREAM: "https://tile.openstreetmap.org"
 
 # Param HORIZON_USER_AGENT: User-Agent of every upstream request; the
 #   OpenStreetMap tile usage policy requires one that identifies the
-#   application and a contact.
-HORIZON_USER_AGENT: "horizon-tile-proxy/0.1 (+https://github.com/kevinveenbirkenbach/horizon)"
+#   application and the deployment running it.
+HORIZON_USER_AGENT: "horizon-tile-proxy/0.1 (+https://github.com/kevinveenbirkenbach/horizon; {{ DOMAIN_PRIMARY }})"
 
 # Param HORIZON_CORS_ORIGIN_PATTERN: PCRE an `Origin` must match to read the
 #   tiles cross-origin; other origins get no Access-Control-Allow-Origin.
 #   The primary domain and its subdomains are the deployment's own pages.
 HORIZON_CORS_ORIGIN_PATTERN: "^https://([a-z0-9-]+\\.)*{{ DOMAIN_PRIMARY | regex_escape }}$"
+
+# Param HORIZON_UPSTREAM_CA: CA bundle inside the front proxy container that
+#   verifies the upstreams' TLS certificates; the Alpine-based openresty
+#   image ships the public CA bundle at this path.
+HORIZON_UPSTREAM_CA: "/etc/ssl/certs/ca-certificates.crt"
+
+# Param HORIZON_MAX_ZOOM: highest tile zoom the proxy passes upstream; equal
+#   to MAX_ZOOM of horizon.mjs, deeper zooms get 404 without an upstream
+#   request.
+HORIZON_MAX_ZOOM: 15
 
 # Param HORIZON_RATE: sustained tile requests per second and client address.
 #   One skyline and one map ground load at most 32 tiles.

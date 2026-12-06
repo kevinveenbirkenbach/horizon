@@ -24,6 +24,7 @@ library exports as `credits`.
   Database License; see <https://www.openstreetmap.org/copyright>.
 - **Usage policy**: <https://operations.osmfoundation.org/policies/tiles/>.
   The role meets it with a caching proxy (30 days), an identifying
-  User-Agent, a per-client rate limit and the attribution above; heavy use
+  User-Agent naming the deployment, its own origin as referrer, a
+  per-client rate limit and the attribution above; heavy use
   needs an own tile server or a commercial provider set through
   `HORIZON_MAP_UPSTREAM`.

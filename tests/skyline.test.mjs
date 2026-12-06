@@ -1,18 +1,21 @@
-import {beforeEach, test} from "node:test";
+import {test} from "node:test";
 import assert from "node:assert/strict";
-import {CACHE_DAYS, DAY, EARTH, EYE, REFRACTION, destination, skyline, zoomFor} from "../horizon.mjs";
-import {MemoryStorage, elevationTiles, meters} from "./tiles.mjs";
+import {EARTH, EYE, REFRACTION, destination, skyline, zoomFor} from "../horizon.mjs";
+import {elevationTiles, meters} from "./tiles.mjs";
 
 const BERLIN = {latitude: 52.5, longitude: 13.4};
 const DIP = -Math.sqrt((2 * EYE * (1 - REFRACTION)) / EARTH) * (180 / Math.PI);
 
-beforeEach(() => {
-  globalThis.localStorage = new MemoryStorage();
-});
-
 test("a flat plain dips the whole skyline by the curvature dip of the eye height", async () => {
   const profile = await skyline({...BERLIN, tiles: elevationTiles(() => 0, [])});
   assert.equal(profile.length, 360);
+  for (const angle of profile) {
+    assert.ok(Math.abs(angle - DIP) <= 0.1, `${angle} is not within 0.1 of the dip ${DIP}`);
+  }
+});
+
+test("open sea counts as sea level, so a coast with 200 m deep water dips only by the curvature", async () => {
+  const profile = await skyline({latitude: 54.2, longitude: 7.9, tiles: elevationTiles(() => -200, [])});
   for (const angle of profile) {
     assert.ok(Math.abs(angle - DIP) <= 0.1, `${angle} is not within 0.1 of the dip ${DIP}`);
   }
@@ -36,32 +39,26 @@ test("one skyline needs at most 4 by 4 tiles from the equator to the far north",
   assert.deepEqual([0, 52, 70].map(zoomFor), [11, 10, 9]);
 });
 
-test("a second call for the same rounded place loads no tile", async () => {
+test("a second call for the same rounded place and tile source loads no tile and stores nothing on the device", async () => {
   const seen = [];
-  const first = await skyline({...BERLIN, tiles: elevationTiles(() => 0, seen)});
+  const tiles = elevationTiles(() => 0, seen);
+  const stored = [];
+  globalThis.localStorage = {setItem: (key) => stored.push(key), getItem: () => null};
+  const first = await skyline({...BERLIN, tiles});
   const loaded = seen.length;
-  const second = await skyline({latitude: 52.501, longitude: 13.399, tiles: elevationTiles(() => 0, seen)});
+  const second = await skyline({latitude: 52.501, longitude: 13.399, tiles});
+  delete globalThis.localStorage;
   assert.ok(loaded > 0);
   assert.equal(seen.length, loaded);
   assert.deepEqual(second, first);
+  assert.deepEqual(stored, []);
 });
 
-test("a kept skyline older than the cache days loads its tiles again and is kept anew", async () => {
+test("another tile source computes its own skyline for the same place", async () => {
   await skyline({...BERLIN, tiles: elevationTiles(() => 0, [])});
-  const [key] = globalThis.localStorage.keys();
-  const stale = Date.now() - CACHE_DAYS * DAY - 1;
-  globalThis.localStorage.setItem(key, JSON.stringify({at: stale, profile: Array(360).fill(9)}));
   const seen = [];
-  const profile = await skyline({...BERLIN, tiles: elevationTiles(() => 0, seen)});
+  await skyline({...BERLIN, tiles: elevationTiles(() => 0, seen)});
   assert.ok(seen.length > 0);
-  assert.notEqual(profile[0], 9);
-  assert.ok(JSON.parse(globalThis.localStorage.getItem(key)).at > stale);
-});
-
-test("without a storage the skyline still computes", async () => {
-  delete globalThis.localStorage;
-  const profile = await skyline({...BERLIN, tiles: elevationTiles(() => 0, [])});
-  assert.equal(profile.length, 360);
 });
 
 test("an aborted signal rejects with an AbortError, before and during the tile load", async () => {

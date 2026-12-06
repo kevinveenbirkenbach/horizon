@@ -24,7 +24,7 @@ jobs:
           node-version: "24"
 
       - name: Run the unit tests
-        run: node --test tests/
+        run: node --test "tests/*.test.mjs"
 
   quality:
     permissions:
