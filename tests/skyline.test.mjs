@@ -29,8 +29,8 @@ test("a 1000 m hill 10 km east rises about 5.7 degrees at azimuth 90 only", asyn
   assert.ok(Math.abs(profile[270] - DIP) <= 0.1, `azimuth 270 is ${profile[270]}`);
 });
 
-test("one skyline needs at most 4 by 4 tiles from the equator to the far north", async () => {
-  for (const latitude of [0, 31, 52, 60, 70]) {
+test("one skyline needs at most 4 by 4 tiles from the equator to the poles", async () => {
+  for (const latitude of [0, 31, 52, 60, 70, 85, 90, -90]) {
     const seen = [];
     await skyline({latitude, longitude: 10, tiles: elevationTiles(() => 0, seen)});
     assert.ok(seen.length <= 16, `${seen.length} tiles at latitude ${latitude}`);

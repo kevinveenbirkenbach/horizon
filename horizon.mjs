@@ -52,9 +52,11 @@ export function tilesAround(latitude, longitude, zoom) {
   const north = corner(latitude + span, longitude - wide);
   const south = corner(latitude - span, longitude + wide);
   const count = 2 ** zoom;
+  const west = Math.floor(north.x / TILE);
+  const east = Math.min(Math.floor(south.x / TILE), west + count - 1);
   const tiles = [];
   for (let y = Math.floor(north.y / TILE); y <= Math.floor(south.y / TILE); y += 1) {
-    for (let x = Math.floor(north.x / TILE); x <= Math.floor(south.x / TILE); x += 1) {
+    for (let x = west; x <= east; x += 1) {
       tiles.push({x: ((x % count) + count) % count, y});
     }
   }
