@@ -5,12 +5,30 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     groups:
+      key-handler-version:
+        applies-to: version-updates
+        patterns:
+          - "actions/create-github-app-token"
+          - "infinito-nexus/quality*"
+      key-handler-security:
+        applies-to: security-updates
+        patterns:
+          - "actions/create-github-app-token"
+          - "infinito-nexus/quality*"
       github-actions-version:
         applies-to: version-updates
         patterns:
           - "*"
+        exclude-patterns:
+          - "actions/create-github-app-token"
+          - "infinito-nexus/quality*"
       github-actions-security:
         applies-to: security-updates
         patterns:
           - "*"
+        exclude-patterns:
+          - "actions/create-github-app-token"
+          - "infinito-nexus/quality*"
