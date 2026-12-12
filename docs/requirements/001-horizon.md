@@ -72,16 +72,16 @@ flowchart TD
 
 ### Library
 
-- [ ] `skyline` on a fixture of a flat plain returns 360 values all within
+- [x] `skyline` on a fixture of a flat plain returns 360 values all within
   0.1 degrees of the curvature dip.
-- [ ] `skyline` on a fixture with a 1000 m hill 10 km east returns about
+- [x] `skyline` on a fixture with a 1000 m hill 10 km east returns about
   5.7 degrees at azimuth 90, within 0.2 degrees.
-- [ ] `skyline` requests at most 16 tiles each for places at latitudes 0,
+- [x] `skyline` requests at most 16 tiles each for places at latitudes 0,
   31, 52, 60 and 70.
-- [ ] A second call for the same rounded place requests no tile.
-- [ ] `ground` returns a canvas whose centre pixel comes from the tile that
+- [x] A second call for the same rounded place requests no tile.
+- [x] `ground` returns a canvas whose centre pixel comes from the tile that
   contains the place.
-- [ ] An aborted `signal` rejects both calls with an `AbortError`.
+- [x] An aborted `signal` rejects both calls with an `AbortError`.
 
 ### Role
 
@@ -89,7 +89,7 @@ flowchart TD
   (`X-Cache-Status: HIT`).
 - [ ] A request from an origin outside the configured list gets no
   `Access-Control-Allow-Origin` header.
-- [ ] Upstream requests carry the configured User-Agent.
+- [x] Upstream requests carry the configured User-Agent.
 
 ### Tests
 
