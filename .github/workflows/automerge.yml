@@ -2,20 +2,71 @@ name: Auto-merge
 
 on:
   pull_request_target:
-    types: [opened, reopened, synchronize, ready_for_review]
+    types: [opened, reopened, synchronize, labeled]
 
 permissions:
   contents: read
 
 jobs:
   enable:
-    if: ${{ !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository && (!startsWith(github.head_ref, 'dependabot/') || startsWith(github.head_ref, 'dependabot/github_actions/github-actions-version-') || startsWith(github.head_ref, 'dependabot/github_actions/github-actions-security-')) }}
+    if: ${{ github.event.action == 'labeled' && github.event.label.name == 'automerge' && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-24.04
+    environment: updater
+    timeout-minutes: 5
+
+    steps:
+      - name: Refuse a label set by anyone but a code owner of the base branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          SENDER: ${{ github.event.sender.login }}
+        run: |
+          gh api -H "Accept: application/vnd.github.raw" "repos/${REPO}/contents/.github/CODEOWNERS?ref=${BASE_SHA}" > "${RUNNER_TEMP}/CODEOWNERS"
+          awk -v owner="@${SENDER}" '$1 == "*" { for (i = 2; i <= NF; i++) if ($i == owner) found = 1 } END { exit !found }' "${RUNNER_TEMP}/CODEOWNERS"
+
+      - name: Mint the merge app token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.BOT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+
+      - name: Merge once the required checks pass
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --merge "$PR_URL"
+
+  disarm:
+    if: ${{ github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'automerge') }}
     runs-on: ubuntu-24.04
     environment: updater
     timeout-minutes: 5
 
     steps:
       - name: Mint the merge app token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.BOT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+
+      - name: Drop the label and auto-merge, so a new push needs a new label
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          gh pr edit --remove-label automerge "$PR_URL"
+          gh pr merge --disable-auto "$PR_URL"
+
+  dependabot:
+    if: ${{ github.event.action != 'labeled' && github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository && (startsWith(github.head_ref, 'dependabot/github_actions/github-actions-version-') || startsWith(github.head_ref, 'dependabot/github_actions/github-actions-security-')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Mint the merge app token from the Dependabot secrets
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
