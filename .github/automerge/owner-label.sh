@@ -15,7 +15,7 @@ head_sha=$(jq -r .pull_request.head.sha "$GITHUB_EVENT_PATH")
 sender=$(jq -r .sender.login "$GITHUB_EVENT_PATH")
 default_branch=$(jq -r .repository.default_branch "$GITHUB_EVENT_PATH")
 
-awk -v owner="@${sender}" '$1 == "*" { for (i = 2; i <= NF; i++) if ($i == owner) found = 1 } END { exit !found }' .github/CODEOWNERS
+awk -v owner="@${sender}" '$1 == "*" { found = 0; for (i = 2; i <= NF; i++) if ($i == owner) found = 1 } END { exit !found }' .github/CODEOWNERS
 
 last=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${number}/events" \
   --jq '.[] | select((.event == "labeled" or .event == "unlabeled") and .label.name == "operator-approved") | "\(.event) \(.actor.login)"' | tail -n 1)
