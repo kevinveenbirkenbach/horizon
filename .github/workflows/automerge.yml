@@ -9,22 +9,19 @@ permissions:
 
 jobs:
   label:
-    if: ${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name == 'automerge' && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name == 'operator-approved' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == github.event.repository.default_branch }}
     runs-on: ubuntu-24.04
     environment: updater
     timeout-minutes: 5
-    env:
-      REPO: ${{ github.repository }}
-      NUMBER: ${{ github.event.pull_request.number }}
-      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-      PR_URL: ${{ github.event.pull_request.html_url }}
-      SENDER: ${{ github.event.sender.login }}
-      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    concurrency:
+      group: automerge-label-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
 
     steps:
       - name: Check out the default branch, never the pull request
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
           sparse-checkout: .github
 
@@ -36,19 +33,19 @@ jobs:
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
 
       - name: Refuse a label from anyone but a code owner, or a pull request that moved on
-        if: ${{ github.event.action == 'labeled' && !github.event.pull_request.draft && github.event.pull_request.base.ref == github.event.repository.default_branch }}
+        if: ${{ github.event.action == 'labeled' && !github.event.pull_request.draft }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: bash .github/automerge/owner-label.sh
 
       - name: Approve exactly the labelled commit and merge it once the required checks pass
-        if: ${{ github.event.action == 'labeled' && !github.event.pull_request.draft && github.event.pull_request.base.ref == github.event.repository.default_branch }}
+        if: ${{ github.event.action == 'labeled' && !github.event.pull_request.draft }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          TITLE: Labelled automerge by @${{ github.event.sender.login }}
+          TITLE: Labelled operator-approved by @${{ github.event.sender.login }}
         run: bash .github/automerge/approve.sh
 
-      - name: Withdraw the approval and auto-merge of the current head
+      - name: Withdraw the approval and auto-merge of every commit of the pull request
         if: ${{ github.event.action == 'unlabeled' }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
@@ -63,6 +60,7 @@ jobs:
       - name: Check out the default branch, never the pull request
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
           sparse-checkout: .github
 
@@ -76,8 +74,5 @@ jobs:
       - name: Approve exactly the Dependabot commit and merge it once the required checks pass
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_URL: ${{ github.event.pull_request.html_url }}
           TITLE: Dependabot github-actions group
         run: bash .github/automerge/approve.sh
