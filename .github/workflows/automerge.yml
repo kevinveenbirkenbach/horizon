@@ -14,7 +14,7 @@ jobs:
     environment: updater
     timeout-minutes: 5
     concurrency:
-      group: automerge-label-${{ github.event.pull_request.number }}
+      group: automerge-${{ github.event.action }}-${{ github.event.pull_request.number }}
       cancel-in-progress: false
 
     steps:
@@ -44,6 +44,12 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           TITLE: Labelled operator-approved by @${{ github.event.sender.login }}
         run: bash .github/automerge/approve.sh
+
+      - name: Withdraw the approval again if the label was removed while it was being granted
+        if: ${{ github.event.action == 'labeled' && !github.event.pull_request.draft }}
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: bash .github/automerge/recheck.sh
 
       - name: Withdraw the approval and auto-merge of every commit of the pull request
         if: ${{ github.event.action == 'unlabeled' }}
