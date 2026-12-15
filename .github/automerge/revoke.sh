@@ -19,10 +19,14 @@ if [ "$armed" != false ]; then
   gh pr merge --disable-auto "${pr_url}" || status=1
 fi
 
+commits=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${number}/commits" --jq '.[].sha') || status=1
+
 while read -r sha; do
+  [ -n "$sha" ] || continue
   gh api -X POST "repos/${GITHUB_REPOSITORY}/check-runs" \
     -f name=merge-approved -f head_sha="${sha}" -f status=completed -f conclusion=failure \
     -f "output[title]=Label operator-approved removed by @${sender}" -f "output[summary]=Approval of ${sha} withdrawn." || status=1
-done < <(printf '%s\n' "${head_sha}"; gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${number}/commits" --jq '.[].sha')
+done <<< "${head_sha}
+${commits}"
 
 exit "$status"
