@@ -46,7 +46,7 @@ jobs:
         run: bash .github/automerge/approve.sh
 
       - name: Withdraw the approval again if the label was removed while it was being granted
-        if: ${{ github.event.action == 'labeled' && !github.event.pull_request.draft }}
+        if: ${{ !cancelled() && github.event.action == 'labeled' && !github.event.pull_request.draft }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: bash .github/automerge/recheck.sh
