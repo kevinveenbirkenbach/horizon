@@ -46,7 +46,7 @@ inactive limit of the front proxy's cache zone.
 
 - Elevation: Terrain Tiles by Mapzen and AWS Open Data with every source
   notice of <https://github.com/tilezen/joerd/blob/master/docs/attribution.md>,
-  as `credits.elevation` of the library lists them.
+  as `credits.elevationNotices` of the library lists them.
 - Map: © OpenStreetMap contributors, see
   <https://www.openstreetmap.org/copyright>. The OpenStreetMap tile usage
   policy (<https://operations.osmfoundation.org/policies/tiles/>) does not
