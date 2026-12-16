@@ -1,0 +1,9 @@
+- rule: legal.foreign-origin
+  paths: ["NOTICE.md"]
+  reason: NOTICE.md is the third-party notice file and holds no code; it quotes the attribution notices of the Terrain Tiles sources word for word, among them the Open Government Licence – Canada notice, as those sources require
+- rule: legal.foreign-origin
+  paths: ["horizon.mjs"]
+  reason: ELEVATION_NOTICES holds the attribution notices tilezen/joerd docs/attribution.md requires for the elevation data word for word; one of them names the Open Government Licence – Canada of the Canadian source data, which is credited, not licensed into this MIT project
+- rule: legal.foreign-copyright
+  paths: ["docs/requirements/002-terrain-notices.md"]
+  reason: the requirement quotes the map credit "© OpenStreetMap contributors" that the library exports and NOTICE.md's Map section names with its licence; it adds no third-party content
