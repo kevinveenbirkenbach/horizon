@@ -21,7 +21,12 @@ place never reaches a third party.
   north up, the place at the centre and the 25 km skyline radius at the
   edge; outside that circle it stays transparent.
 - `credits`: the attribution texts and links a page must show while it draws
-  the tiles.
+  the tiles. `author` names horizon's author, `elevationHead` heads the
+  elevation credit and `elevationNotices` lists its source notices, one
+  string per source in the order of the tile set's attribution page;
+  `elevation` is the head and the notices joined by `"; "`. `elevationUrl`,
+  `map` and `mapUrl` hold the elevation attribution page, the map credit
+  and its link.
 
 `tiles` is the base URL of a tile service answering
 `<tiles>/elevation/{z}/{x}/{y}.png` and `<tiles>/map/{z}/{x}/{y}.png`,
