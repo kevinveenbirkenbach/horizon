@@ -17,7 +17,11 @@ anonymous request with 403.
 2. **Mechanism**: CI writes the list into an artifact; a separate workflow
    `.github/workflows/test-list.yml`, started by `workflow_run` when `CI`
    completes, reads that artifact and creates the check run `test-list` on
-   the commit CI tested (operator pick a85e2ceb). Only this workflow holds
+   `github.event.workflow_run.head_sha`, the head commit of the pull request
+   or the pushed commit of `main`, not the merge commit a pull request run
+   checks out (operator pick a85e2ceb). A cancelled CI run or one without
+   the artifact ends `test-list.yml` with success and no check run, since a
+   newer push replaced it. Only this workflow holds
    `checks: write`; no job that runs code of a pull request gets it.
    GitHub runs a `workflow_run` workflow only from the default branch, so
    the pull request that adds `test-list.yml` cannot show the check run;
@@ -33,12 +37,13 @@ anonymous request with 403.
    output.
 4. **Untrusted artifact**: `test-list.yml` never checks out or runs code of
    the tested commit; it runs its own script from `main`, treats the
-   artifact as text, drops control characters, and clips the text to the
-   API limit of 65535 characters with a closing line that names how many
-   lines were dropped.
+   artifact as text, drops control characters other than the line feed,
+   and clips the text to the API limit of 65535 characters with a closing
+   line that names how many lines were dropped.
 5. **Effect on merging**: the check run concludes `neutral`, whatever the
    results, and is never a required check; the `test` job stays the gate.
-   Its title counts the results, `<p> passed, <f> failed, <s> skipped`.
+   Its title counts the results of the full list, before any clipping,
+   `<p> passed, <f> failed, <s> skipped`.
 6. **Same as cosmos**: the workflow, the line format and the posting script
    match cosmos requirement 011, so one agent reads both repositories the
    same way.
@@ -89,23 +94,32 @@ flowchart TD
   `actions: read` and no other write permission.
 - [ ] `test-list.yml` checks out nothing from the tested commit and runs
   no file from the artifact.
-- [ ] After a CI run of a pull request, `curl -s
+- [ ] After a CI run of a pull request, with `<head>` the pull request's
+  head commit, `curl -s
   https://api.github.com/repos/kevinveenbirkenbach/horizon/commits/<head>/check-runs`
   without a token lists a check run `test-list` with conclusion `neutral`.
 - [ ] Its `output.text` holds one line for every test of that run's `test`
-  job, and its title counts them.
+  job: the line count equals the test count `node --test` reports for
+  `<head>` in a local run, and the title counts the same lines.
 - [ ] A list longer than 65535 characters is clipped and ends with a line
   naming the number of dropped lines.
-- [ ] `test-list` is not among the required checks of `main`.
+- [ ] A cancelled CI run leaves no `test-list` check run and no failed
+  `test-list.yml` run.
+- [ ] `test-list` is not among the required checks of `main`: `curl -s
+  https://api.github.com/repos/kevinveenbirkenbach/horizon/rules/branches/main`
+  lists no `test-list` status check, and the operator confirms the same
+  for the classic branch protection.
 
 ### Tests
 
 - Unit: [ ] a test feeds the reporter module a recorded event stream and
   checks one line per test with the right result; [ ] a test checks that
   the clipping keeps the text within 65535 characters and names the
-  dropped lines; [ ] a test checks that control characters are removed and
-  the title counts match the lines.
+  dropped lines; [ ] a test checks that control characters other than the
+  line feed are removed while every line survives; [ ] a test checks that
+  the title counts the full list when the text is clipped.
 - Integration: n/a: the reporter and the posting script are plain modules
   without a service between them; the proof on GitHub covers the joint.
-- E2E: [ ] the anonymous API criterion above, read from the check run of
-  the first pull request opened after the implementation is on `main`.
+- E2E: [ ] the anonymous API, line count and required-check criteria
+  above, read from the check run of the first pull request opened after
+  the implementation is on `main`.
