@@ -45,8 +45,9 @@ anonymous request with 403.
    Its title counts the results of the full list, before any clipping,
    `<p> passed, <f> failed, <s> skipped`.
 6. **Same as cosmos**: the workflow, the line format and the posting script
-   match cosmos requirement 011, so one agent reads both repositories the
-   same way.
+   follow the same rules as cosmos requirement 011, so one agent reads both
+   repositories the same way; where the two documents differ, this one
+   holds for horizon, and cosmos 011 is brought in line.
 
 ## Approach
 
@@ -99,8 +100,9 @@ flowchart TD
   https://api.github.com/repos/kevinveenbirkenbach/horizon/commits/<head>/check-runs`
   without a token lists a check run `test-list` with conclusion `neutral`.
 - [ ] Its `output.text` holds one line for every test of that run's `test`
-  job: the line count equals the test count `node --test` reports for
-  `<head>` in a local run, and the title counts the same lines.
+  job: the line count equals the test count `node --test` reports in a
+  local run of `refs/pull/<n>/merge`, the commit that run tested, and the
+  title counts the same lines.
 - [ ] A list longer than 65535 characters is clipped and ends with a line
   naming the number of dropped lines.
 - [ ] A cancelled CI run leaves no `test-list` check run and no failed
@@ -117,9 +119,13 @@ flowchart TD
   the clipping keeps the text within 65535 characters and names the
   dropped lines; [ ] a test checks that control characters other than the
   line feed are removed while every line survives; [ ] a test checks that
-  the title counts the full list when the text is clipped.
+  the title counts the full list when the text is clipped; [ ] a test
+  checks that a cancelled run and a run without the artifact end the
+  posting script with success and no check run request.
 - Integration: n/a: the reporter and the posting script are plain modules
   without a service between them; the proof on GitHub covers the joint.
 - E2E: [ ] the anonymous API, line count and required-check criteria
   above, read from the check run of the first pull request opened after
-  the implementation is on `main`.
+  the implementation is on `main`; [ ] the cancelled-run criterion, read
+  from the `test-list.yml` run that follows a CI run superseded by a
+  second push to that pull request.
