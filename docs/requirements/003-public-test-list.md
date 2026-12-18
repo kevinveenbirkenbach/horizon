@@ -1,0 +1,107 @@
+# 003 - Public Test List
+
+## User Story
+
+As an agent or reviewer who proves a requirement criterion from CI, I want
+every CI run to publish the names and results of the tests it ran as a
+check run that the public GitHub API serves, so that I can cite the exact
+passing test for a commit without a login, since job logs answer an
+anonymous request with 403.
+
+## Decisions (operator-confirmed 2026-12-18; do not re-litigate)
+
+1. **Goal**: CI publishes the list of tests it ran, each with its result,
+   as public check-run text (operator pick d6cd6c22). Rejected: the job
+   summary, because the API does not serve it; downloading job logs or
+   artifacts, because both need a login.
+2. **Mechanism**: CI writes the list into an artifact; a separate workflow
+   `.github/workflows/test-list.yml`, started by `workflow_run` when `CI`
+   completes, reads that artifact and creates the check run `test-list` on
+   the commit CI tested (operator pick a85e2ceb). Only this workflow holds
+   `checks: write`; no job that runs code of a pull request gets it.
+   Rejected: `checks: write` on the CI job, because code of any pull
+   request could then write check runs under any name and fork pull
+   requests get no write token at all; `::notice::` annotations, because
+   GitHub keeps at most ten per step, too few for a full list.
+3. **Producer**: the list comes from a reporter module for `node --test`
+   kept in this repository, writing one line per test,
+   `<result> <file> > <test name>` with the result `pass`, `fail` or
+   `skip`. The default console reporter stays, so the job log keeps its
+   output.
+4. **Untrusted artifact**: `test-list.yml` never checks out or runs code of
+   the tested commit; it runs its own script from `main`, treats the
+   artifact as text, drops control characters, and clips the text to the
+   API limit of 65535 characters with a closing line that names how many
+   lines were dropped.
+5. **Effect on merging**: the check run concludes `neutral`, whatever the
+   results, and is never a required check; the `test` job stays the gate.
+   Its title counts the results, `<p> passed, <f> failed, <s> skipped`.
+6. **Same as cosmos**: the workflow, the line format and the posting script
+   match cosmos requirement 011, so one agent reads both repositories the
+   same way.
+
+## Approach
+
+```mermaid
+flowchart TD
+    subgraph P["🧭 0 · Preparation"]
+        P1["📋 Write requirement"] --> P2{"✅ Operator approves?"}
+        P2 -- "✏️ corrections" --> P1
+    end
+    P2 -- "🤖 yes" --> A1
+    subgraph A["🛠️ A · Reporter"]
+        A1["🧩 node --test reporter module"] --> A2{"🧪 Format test green?"}
+        A2 -- "🔴 no: fix" --> A1
+    end
+    A2 -- "🟢 yes" --> B1
+    subgraph B["📤 B · Publishing"]
+        B1["📦 CI uploads the test-list artifact"] --> B2["🔐 test-list.yml posts"]
+        B2 --> B3{"🧪 Clipping and count tests green?"}
+        B3 -- "🔴 no: fix" --> B2
+    end
+    B3 -- "🟢 yes" --> C1
+    subgraph C["🔎 C · Proof on GitHub"]
+        C1["🚀 PR run"] --> C2{"🌐 Anonymous API shows test-list with every test?"}
+        C2 -- "🔴 no: fix" --> B1
+        C2 -- "🟢 yes" --> CF{"💬 Operator feedback?"}
+        CF -- "✏️ changes" --> A1
+    end
+    CF -- "👍 fits" --> D1["🏁 Review, commit with operator OK, hand-over"]
+```
+
+## Acceptance Criteria
+
+### Reporter
+
+- [ ] `node --test` in the `test` job runs with the repository's reporter
+  module besides the default reporter and writes one line per test in the
+  format of decision 3.
+- [ ] The job uploads the list as an artifact, also when a test fails.
+
+### Publishing
+
+- [ ] `.github/workflows/test-list.yml` triggers only on `workflow_run` of
+  `CI` with `types: [completed]`, declares `checks: write` and
+  `actions: read` and no other write permission.
+- [ ] `test-list.yml` checks out nothing from the tested commit and runs
+  no file from the artifact.
+- [ ] After a CI run of a pull request, `curl -s
+  https://api.github.com/repos/kevinveenbirkenbach/horizon/commits/<head>/check-runs`
+  without a token lists a check run `test-list` with conclusion `neutral`.
+- [ ] Its `output.text` holds one line for every test of that run's `test`
+  job, and its title counts them.
+- [ ] A list longer than 65535 characters is clipped and ends with a line
+  naming the number of dropped lines.
+- [ ] `test-list` is not among the required checks of `main`.
+
+### Tests
+
+- Unit: [ ] a test feeds the reporter module a recorded event stream and
+  checks one line per test with the right result; [ ] a test checks that
+  the clipping keeps the text within 65535 characters and names the
+  dropped lines; [ ] a test checks that control characters are removed and
+  the title counts match the lines.
+- Integration: n/a: the reporter and the posting script are plain modules
+  without a service between them; the proof on GitHub covers the joint.
+- E2E: [ ] the anonymous API criterion above, read from the check run of
+  this requirement's own pull request.
