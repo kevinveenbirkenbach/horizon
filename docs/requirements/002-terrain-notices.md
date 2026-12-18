@@ -192,60 +192,60 @@ implementer asks instead of choosing.
 
 ### Export
 
-- [ ] `credits.elevationNotices` is an array of eleven strings, none empty,
+- [x] `credits.elevationNotices` is an array of eleven strings, none empty,
   none repeated, none with white space at either end (unit test).
-- [ ] `credits.elevationHead` is a string without "; " (unit test).
-- [ ] `credits.elevation` equals the head and the notices joined by "; "
+- [x] `credits.elevationHead` is a string without "; " (unit test).
+- [x] `credits.elevation` equals the head and the notices joined by "; "
   (unit test).
-- [ ] `credits.author` is a non-empty string without white space at either
+- [x] `credits.author` is a non-empty string without white space at either
   end (unit test).
-- [ ] `credits.elevationUrl`, `credits.map` and `credits.mapUrl` are the
+- [x] `credits.elevationUrl`, `credits.map` and `credits.mapUrl` are the
   same strings as on `main` (`git diff main -- horizon.mjs` shows no
   changed line that names one of them).
-- [ ] The lines between `const ELEVATION_NOTICES = [` and the next line
+- [x] The lines between `const ELEVATION_NOTICES = [` and the next line
   `];` in `horizon.mjs`, each without its trailing comma, parse with
   `JSON.parse` to the strings of `credits.elevationNotices`, in order (unit
   test over the source text).
-- [ ] `grep -c "^const ELEVATION_NOTICES = \[$" horizon.mjs` prints 1.
-- [ ] `git diff --stat main -- horizon.mjs` shows changes only in the
+- [x] `grep -c "^const ELEVATION_NOTICES = \[$" horizon.mjs` prints 1.
+- [x] `git diff --stat main -- horizon.mjs` shows changes only in the
   declarations of `ELEVATION_NOTICES` and `credits`.
 
 ### Wording
 
-- [ ] Every string of `credits.elevationNotices` occurs word for word in
+- [x] Every string of `credits.elevationNotices` occurs word for word in
   `docs/attribution.md` of `tilezen/joerd` at the commit `NOTICE.md` names
   (one check at the checkpoint: download that file and test each notice
   with `grep -F`).
-- [ ] The eleven notices stand in the order of that file's block (the same
+- [x] The eleven notices stand in the order of that file's block (the same
   check, by line number).
 
 ### Documents
 
-- [ ] The first sentence of `NOTICE.md` names the author
+- [x] The first sentence of `NOTICE.md` names the author
   (`grep -n "by Kevin Veen-Birkenbach" NOTICE.md` finds a line before the
   first second-level heading).
-- [ ] The author line of `NOTICE.md` holds the string of `credits.author`
+- [x] The author line of `NOTICE.md` holds the string of `credits.author`
   (unit test that takes the name from the export).
-- [ ] The Elevation section of `NOTICE.md` lists exactly the eleven notices
+- [x] The Elevation section of `NOTICE.md` lists exactly the eleven notices
   of the export as bullets, in order (unit test that builds the expected
   list from the export).
-- [ ] The Elevation section of `NOTICE.md` names the 40-digit
+- [x] The Elevation section of `NOTICE.md` names the 40-digit
   `tilezen/joerd` commit and the date of the reading
   (`grep -n "tilezen/joerd" NOTICE.md`).
-- [ ] `git diff main -- NOTICE.md` shows no changed line in the section
+- [x] `git diff main -- NOTICE.md` shows no changed line in the section
   "Map: OpenStreetMap".
-- [ ] `README.md` names `author`, `elevationHead` and `elevationNotices`
+- [x] `README.md` names `author`, `elevationHead` and `elevationNotices`
   (`grep -n "author\|elevationHead\|elevationNotices" README.md`).
-- [ ] `ansible/roles/web-app-cst-horizon/README.md` names
+- [x] `ansible/roles/web-app-cst-horizon/README.md` names
   `credits.elevationNotices`
   (`grep -n "elevationNotices" ansible/roles/web-app-cst-horizon/README.md`).
 
 ### Unchanged
 
-- [ ] `tests/skyline.test.mjs` and `tests/ground.test.mjs` pass without a
+- [x] `tests/skyline.test.mjs` and `tests/ground.test.mjs` pass without a
   changed line (`git diff --stat main -- tests/skyline.test.mjs
   tests/ground.test.mjs` is empty).
-- [ ] `git diff --stat main -- ansible/roles/web-app-cst-horizon/tasks
+- [x] `git diff --stat main -- ansible/roles/web-app-cst-horizon/tasks
   ansible/roles/web-app-cst-horizon/templates
   ansible/roles/web-app-cst-horizon/defaults .github` is empty.
 
