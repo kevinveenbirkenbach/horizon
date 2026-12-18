@@ -19,6 +19,9 @@ anonymous request with 403.
    completes, reads that artifact and creates the check run `test-list` on
    the commit CI tested (operator pick a85e2ceb). Only this workflow holds
    `checks: write`; no job that runs code of a pull request gets it.
+   GitHub runs a `workflow_run` workflow only from the default branch, so
+   the pull request that adds `test-list.yml` cannot show the check run;
+   the first proof is the first pull request opened after that merge.
    Rejected: `checks: write` on the CI job, because code of any pull
    request could then write check runs under any name and fork pull
    requests get no write token at all; `::notice::` annotations, because
@@ -59,14 +62,15 @@ flowchart TD
         B2 --> B3{"🧪 Clipping and count tests green?"}
         B3 -- "🔴 no: fix" --> B2
     end
-    B3 -- "🟢 yes" --> C1
-    subgraph C["🔎 C · Proof on GitHub"]
-        C1["🚀 PR run"] --> C2{"🌐 Anonymous API shows test-list with every test?"}
+    B3 -- "🟢 yes" --> D1["🏁 Review, commit with operator OK, merge"]
+    D1 --> C1
+    subgraph C["🔎 C · Proof on GitHub after the merge"]
+        C1["🚀 First PR after the merge"] --> C2{"🌐 Public test-list?"}
         C2 -- "🔴 no: fix" --> B1
         C2 -- "🟢 yes" --> CF{"💬 Operator feedback?"}
         CF -- "✏️ changes" --> A1
     end
-    CF -- "👍 fits" --> D1["🏁 Review, commit with operator OK, hand-over"]
+    CF -- "👍 fits" --> E1["🤝 Hand-over"]
 ```
 
 ## Acceptance Criteria
@@ -104,4 +108,4 @@ flowchart TD
 - Integration: n/a: the reporter and the posting script are plain modules
   without a service between them; the proof on GitHub covers the joint.
 - E2E: [ ] the anonymous API criterion above, read from the check run of
-  this requirement's own pull request.
+  the first pull request opened after the implementation is on `main`.
