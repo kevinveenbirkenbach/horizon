@@ -94,7 +94,10 @@ the approval of this document and may veto each one at review.
    the test holds no notice text of its own, so it checks that the document
    follows the export and pins no wording. Rejected: a per-source table of
    licences in `NOTICE.md`, because the attribution page is their source
-   and a copy would age.
+   and a copy would age. Amended 2026-12-18 by operator pick 4db28fd3: a
+   test that only reads `NOTICE.md` is a text-presence test, which the
+   review rules delete; the list and the author line are checked once at
+   the checkpoint instead, like the wording.
 7. **Readers of the module**: the `credits` bullet of `README.md` names
    `author`, `elevationHead` and `elevationNotices` and says that
    `elevation` is head and notices joined; the Credits section of the
@@ -225,10 +228,11 @@ implementer asks instead of choosing.
   (`grep -n "by Kevin Veen-Birkenbach" NOTICE.md` finds a line before the
   first second-level heading).
 - [x] The author line of `NOTICE.md` holds the string of `credits.author`
-  (unit test that takes the name from the export).
+  (one check at the checkpoint: take the name from the export and find it
+  in that line).
 - [x] The Elevation section of `NOTICE.md` lists exactly the eleven notices
-  of the export as bullets, in order (unit test that builds the expected
-  list from the export).
+  of the export as bullets, in order (one check at the checkpoint: build
+  the expected list from the export and compare it with the bullets).
 - [x] The Elevation section of `NOTICE.md` names the 40-digit
   `tilezen/joerd` commit and the date of the reading
   (`grep -n "tilezen/joerd" NOTICE.md`).
@@ -252,8 +256,7 @@ implementer asks instead of choosing.
 ### Tests
 
 - Unit: `tests/credits.test.mjs` covers the export with its author, the
-  derived string, the one-notice-per-line layout, and the author line and
-  the list of `NOTICE.md`; it runs with `node --test "tests/*.test.mjs"`,
+  derived string and the one-notice-per-line layout; it runs with `node --test "tests/*.test.mjs"`,
   as CI does. Each of its tests fails on `main`.
 - Integration: n/a: the role and its deploy do not change; the wording
   check against the attribution page is a single download at the
