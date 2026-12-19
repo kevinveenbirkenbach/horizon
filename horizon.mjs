@@ -5,7 +5,7 @@ export const REACH = 25000;
 export const STEP = 100;
 export const TILE = 256;
 export const MIN_TILE_METERS = 16700;
-export const MAX_ZOOM = 15;
+export const MAX_ZOOM = 11;
 export const CIRCUMFERENCE = 40075016.686;
 const ELEVATION_NOTICES = [
   "ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691, and 1542736",

@@ -1,4 +1,5 @@
 limit_req_zone $binary_remote_addr zone={{ HORIZON_RATE_ZONE }}:10m rate={{ HORIZON_RATE }}r/s;
+limit_req_zone $server_name zone={{ HORIZON_GLOBAL_ZONE }}:1m rate={{ HORIZON_GLOBAL_RATE }}r/s;
 
 map $http_origin $horizon_cors_origin
 {

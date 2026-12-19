@@ -25,9 +25,10 @@ HORIZON_CORS_ORIGIN_PATTERN: "^https://([a-z0-9-]+\\.)*{{ DOMAIN_PRIMARY | regex
 HORIZON_UPSTREAM_CA: "/etc/ssl/certs/ca-certificates.crt"
 
 # Param HORIZON_MAX_ZOOM: highest tile zoom the proxy passes upstream; equal
-#   to MAX_ZOOM of horizon.mjs, deeper zooms get 404 without an upstream
-#   request.
-HORIZON_MAX_ZOOM: 15
+#   to MAX_ZOOM of horizon.mjs, the zoom zoomFor() picks at the equator.
+#   Deeper zooms, and x or y outside 0 to 2^z - 1, get 404 without an
+#   upstream request.
+HORIZON_MAX_ZOOM: 11
 
 # Param HORIZON_RATE: sustained tile requests per second and client address.
 #   One skyline and one map ground load at most 32 tiles.
@@ -36,3 +37,12 @@ HORIZON_RATE: 10
 # Param HORIZON_BURST: tile requests a client may send at once above the
 #   rate before it gets HTTP 429; two full loads fit.
 HORIZON_BURST: 64
+
+# Param HORIZON_GLOBAL_RATE: sustained tile requests per second of all
+#   clients together, so many addresses cannot drive the upstreams beyond
+#   it; five clients at the full per-address rate fit.
+HORIZON_GLOBAL_RATE: 50
+
+# Param HORIZON_GLOBAL_BURST: tile requests all clients together may send at
+#   once above the global rate before they get HTTP 429; six full loads fit.
+HORIZON_GLOBAL_BURST: 200

@@ -23,11 +23,18 @@ server
 
   charset utf-8;
 
+{% set tail = ((2 ** HORIZON_MAX_ZOOM - 1) | string | length) - 1 %}
 {% for layer in HORIZON_LAYERS %}
 {% set upstream = layer.upstream | urlsplit %}
-  location ~ "^/{{ layer.name }}/(?<horizon_z>{{ range(HORIZON_MAX_ZOOM + 1) | reverse | join('|') }})/(?<horizon_x>[0-9]{1,7})/(?<horizon_y>[0-9]{1,7})\.png$"
+  location ~ "^/{{ layer.name }}/(?<horizon_z>{{ range(HORIZON_MAX_ZOOM + 1) | reverse | join('|') }})/(?<horizon_x>0|[1-9][0-9]{0,{{ tail }}})/(?<horizon_y>0|[1-9][0-9]{0,{{ tail }}})\.png$"
   {
     limit_req zone={{ HORIZON_RATE_ZONE }} burst={{ HORIZON_BURST }} nodelay;
+    limit_req zone={{ HORIZON_GLOBAL_ZONE }} burst={{ HORIZON_GLOBAL_BURST }} nodelay;
+    set_by_lua_block $horizon_tile_valid { local tiles = 2 ^ tonumber(ngx.var.horizon_z) if tonumber(ngx.var.horizon_x) < tiles and tonumber(ngx.var.horizon_y) < tiles then return "1" end return "" }
+    if ($horizon_tile_valid = "")
+    {
+      return 404;
+    }
     if ($horizon_cors_origin = "")
     {
       return 403;
@@ -40,6 +47,8 @@ server
     proxy_ssl_verify on;
     proxy_ssl_verify_depth 3;
     proxy_ssl_trusted_certificate {{ HORIZON_UPSTREAM_CA }};
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 15s;
     proxy_set_header Host {{ upstream.hostname }};
     proxy_set_header User-Agent "{{ HORIZON_USER_AGENT }}";
     proxy_set_header Cookie "";
