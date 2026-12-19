@@ -95,11 +95,11 @@ flowchart TD
   `actions: read` and no other write permission.
 - [x] `test-list.yml` checks out nothing from the tested commit and runs
   no file from the artifact.
-- [ ] After a CI run of a pull request, with `<head>` the pull request's
+- [x] After a CI run of a pull request, with `<head>` the pull request's
   head commit, `curl -s
   https://api.github.com/repos/kevinveenbirkenbach/horizon/commits/<head>/check-runs`
   without a token lists a check run `test-list` with conclusion `neutral`.
-- [ ] Its `output.text` holds one line for every test of that run's `test`
+- [x] Its `output.text` holds one line for every test of that run's `test`
   job: the line count equals the test count `node --test` reports in a
   local run of `refs/pull/<n>/merge`, the commit that run tested, and the
   title counts the same lines.
@@ -124,7 +124,7 @@ flowchart TD
   posting script with success and no check run request.
 - Integration: n/a: the reporter and the posting script are plain modules
   without a service between them; the proof on GitHub covers the joint.
-- E2E: [ ] the anonymous API, line count and required-check criteria
+- E2E: [x] the anonymous API, line count and required-check criteria
   above, read from the check run of the first pull request opened after
   the implementation is on `main`; [ ] the cancelled-run criterion, read
   from the `test-list.yml` run that follows a CI run superseded by a
