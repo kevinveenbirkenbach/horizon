@@ -25,9 +25,13 @@ later requests); an expired tile is revalidated with a conditional
 request. Upstream requests carry `HORIZON_USER_AGENT`, the proxy's own
 origin as referrer, and no cookie, authorization or client identity.
 Clients are limited to `HORIZON_RATE` requests per second with a burst of
-`HORIZON_BURST`, and all clients together to `HORIZON_GLOBAL_RATE` with a
-burst of `HORIZON_GLOBAL_BURST`, above which they get HTTP 429. An upstream
-gets 5 seconds to accept the connection and 15 seconds to answer.
+`HORIZON_BURST`, above which they get HTTP 429. A tile missing from the
+cache is fetched through an internal server on the Unix socket
+`HORIZON_FETCH_SOCKET`, which limits the upstream fetches of all clients
+together to `HORIZON_GLOBAL_RATE` per second with a burst of
+`HORIZON_GLOBAL_BURST` and answers 429 above it; cached tiles never count
+against that limit. An upstream gets 5 seconds to accept the connection
+and 15 seconds to answer.
 
 ## Configuration
 
@@ -41,8 +45,8 @@ gets 5 seconds to accept the connection and 15 seconds to answer.
 | `HORIZON_MAX_ZOOM` | 11, the library's highest zoom |
 | `HORIZON_RATE` | 10 requests per second |
 | `HORIZON_BURST` | 64 requests |
-| `HORIZON_GLOBAL_RATE` | 50 requests per second |
-| `HORIZON_GLOBAL_BURST` | 200 requests |
+| `HORIZON_GLOBAL_RATE` | 50 upstream fetches per second |
+| `HORIZON_GLOBAL_BURST` | 200 upstream fetches |
 
 The shared cache evicts a tile that nobody requested for 14 days, the
 inactive limit of the front proxy's cache zone.

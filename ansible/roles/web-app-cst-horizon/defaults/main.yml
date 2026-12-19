@@ -38,11 +38,13 @@ HORIZON_RATE: 10
 #   rate before it gets HTTP 429; two full loads fit.
 HORIZON_BURST: 64
 
-# Param HORIZON_GLOBAL_RATE: sustained tile requests per second of all
-#   clients together, so many addresses cannot drive the upstreams beyond
-#   it; five clients at the full per-address rate fit.
+# Param HORIZON_GLOBAL_RATE: sustained upstream fetches per second of all
+#   clients together; only cache misses count, so many addresses cannot
+#   drive the upstreams beyond it while cached tiles stay unlimited by it.
+#   Five clients loading uncached places at the full per-address rate fit.
 HORIZON_GLOBAL_RATE: 50
 
-# Param HORIZON_GLOBAL_BURST: tile requests all clients together may send at
-#   once above the global rate before they get HTTP 429; six full loads fit.
+# Param HORIZON_GLOBAL_BURST: upstream fetches all clients together may
+#   cause at once above the global rate before they get HTTP 429; six full
+#   uncached loads fit.
 HORIZON_GLOBAL_BURST: 200
