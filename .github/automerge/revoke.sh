@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Environment:
 #   GH_TOKEN           merge App token
-#   GITHUB_EVENT_PATH  payload of the pull_request_target unlabeled event
+#   GITHUB_EVENT_PATH  payload of the pull_request_target unlabeled or edited event
 #   GITHUB_REPOSITORY  owner/name of this repository
+#   TITLE              title of the failing merge-approved check runs
 # Exit codes:
 #   0  auto-merge is off and every commit of the pull request carries a failing merge-approved
 #   1  at least one of these calls failed; the others still ran
@@ -11,7 +12,6 @@ set -uo pipefail
 number=$(jq -r .pull_request.number "$GITHUB_EVENT_PATH")
 head_sha=$(jq -r .pull_request.head.sha "$GITHUB_EVENT_PATH")
 pr_url=$(jq -r .pull_request.html_url "$GITHUB_EVENT_PATH")
-sender=$(jq -r .sender.login "$GITHUB_EVENT_PATH")
 status=0
 
 armed=$(gh pr view "${pr_url}" --json autoMergeRequest --jq '.autoMergeRequest != null') || armed=unknown
@@ -25,7 +25,7 @@ while read -r sha; do
   [ -n "$sha" ] || continue
   gh api -X POST "repos/${GITHUB_REPOSITORY}/check-runs" \
     -f name=merge-approved -f head_sha="${sha}" -f status=completed -f conclusion=failure \
-    -f "output[title]=Label operator-approved removed by @${sender}" -f "output[summary]=Approval of ${sha} withdrawn." || status=1
+    -f "output[title]=${TITLE}" -f "output[summary]=Approval of ${sha} withdrawn." || status=1
 done <<< "${head_sha}
 ${commits}"
 
