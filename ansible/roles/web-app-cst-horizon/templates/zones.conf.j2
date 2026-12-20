@@ -1,4 +1,10 @@
 limit_req_zone $binary_remote_addr zone={{ HORIZON_RATE_ZONE }}:10m rate={{ HORIZON_RATE }}r/s;
+map $host $horizon_fetch_key
+{
+  default "upstream";
+}
+
+limit_req_zone $horizon_fetch_key zone={{ HORIZON_GLOBAL_ZONE }}:1m rate={{ HORIZON_GLOBAL_RATE }}r/s;
 
 map $http_origin $horizon_cors_origin
 {

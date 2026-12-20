@@ -21,7 +21,7 @@ test("the tile proxy answers on its canonical domain and refuses every other pat
   expect(response.status(), "the root serves no page").toBe(404);
   expect(response.url().includes(canonicalDomain), `Expected canonical domain "${canonicalDomain}"`).toBe(true);
   expectHstsWhenTls(await ownResponseHeaders(response), horizonBaseUrl, "Horizon");
-  for (const path of ["/elevation/10/550/335.jpg", "/elevation/../etc/passwd", "/map/abc/1/2.png", "/tiles/10/550/335.png", "/map/16/1/2.png", "/elevation/99/1/2.png"]) {
+  for (const path of ["/elevation/10/550/335.jpg", "/elevation/../etc/passwd", "/map/abc/1/2.png", "/tiles/10/550/335.png", "/map/16/1/2.png", "/map/12/1/2.png", "/elevation/99/1/2.png", "/map/1/2/0.png", "/elevation/10/0/1024.png", "/map/10/0550/335.png"]) {
     const refused = await page.request.get(`${horizonBaseUrl}${path}`, { headers: { Origin: `https://www.${primaryDomain}` } });
     expect(refused.status(), `${path} must not reach an upstream`).toBe(404);
   }
