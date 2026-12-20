@@ -2,14 +2,14 @@ name: Auto-merge
 
 on:
   pull_request_target:
-    types: [opened, reopened, synchronize, labeled, unlabeled]
+    types: [opened, reopened, synchronize, edited, labeled, unlabeled]
 
 permissions:
   contents: read
 
 jobs:
   label:
-    if: ${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name == 'operator-approved' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == github.event.repository.default_branch }}
+    if: ${{ (((github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name == 'operator-approved') || (github.event.action == 'edited' && github.event.changes.base.ref.from != '')) && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == github.event.repository.default_branch }}
     runs-on: ubuntu-24.04
     environment: updater
     timeout-minutes: 5
@@ -49,12 +49,14 @@ jobs:
         if: ${{ !cancelled() && github.event.action == 'labeled' && !github.event.pull_request.draft }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TITLE: Label operator-approved removed while @${{ github.event.sender.login }}'s approval was granted
         run: bash .github/automerge/recheck.sh
 
       - name: Withdraw the approval and auto-merge of every commit of the pull request
-        if: ${{ github.event.action == 'unlabeled' }}
+        if: ${{ github.event.action == 'unlabeled' || github.event.action == 'edited' }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TITLE: ${{ github.event.action == 'edited' && format('Base changed from {0} by @{1}', github.event.changes.base.ref.from, github.event.sender.login) || format('Label operator-approved removed by @{0}', github.event.sender.login) }}
         run: bash .github/automerge/revoke.sh
 
   dependabot:
