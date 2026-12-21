@@ -19,12 +19,15 @@ primary domain and its subdomains, which also get the CORS grant with
 `Vary: Origin`, so a browser caches each tile per origin; a missing or
 foreign `Origin` gets 403. Each tile is fetched from its upstream, whose
 TLS certificate is verified against `HORIZON_UPSTREAM_CA`, and kept in the
-front proxy's shared cache as long as the upstream's `Cache-Control` and
-`Expires` allow, 30 days when it sends neither (`X-Cache-Status: HIT` on
-later requests); an expired tile is revalidated with a conditional
-request. Upstream requests carry `HORIZON_USER_AGENT`, the proxy's own
-origin as referrer, and no cookie, authorization or client identity.
-Clients are limited to `HORIZON_RATE` requests per second with a burst of
+proxy's own cache zone, apart from the front proxy's shared one, as long as
+the upstream's `Cache-Control` and `Expires` allow, 30 days when it sends
+neither (`X-Cache-Status: HIT` on later requests); an expired tile is
+revalidated with a conditional request. Only `GET` and `HEAD` reach a tile
+path. No header or body of the visitor's request is forwarded: upstream
+requests carry only `HORIZON_USER_AGENT`, the proxy's own origin as
+referrer and the cache's conditional headers.
+Clients, an IPv4 address or an IPv6 /64 network each, are limited to
+`HORIZON_RATE` requests per second with a burst of
 `HORIZON_BURST`, above which they get HTTP 429. A tile missing from the
 cache is fetched through an internal server on the Unix socket
 `HORIZON_FETCH_SOCKET`, which limits the upstream fetches of all clients
@@ -43,13 +46,16 @@ and 15 seconds to answer.
 | `HORIZON_CORS_ORIGIN_PATTERN` | `https://` plus the primary domain or one of its subdomains |
 | `HORIZON_UPSTREAM_CA` | the front proxy image's public CA bundle |
 | `HORIZON_MAX_ZOOM` | 11, the library's highest zoom |
+| `HORIZON_CACHE_KEYS_SIZE` | 20m of key index |
+| `HORIZON_CACHE_MAX_SIZE` | 2g on disk |
+| `HORIZON_CACHE_INACTIVE` | 30 days |
 | `HORIZON_RATE` | 10 requests per second |
 | `HORIZON_BURST` | 64 requests |
 | `HORIZON_GLOBAL_RATE` | 50 upstream fetches per second |
 | `HORIZON_GLOBAL_BURST` | 200 upstream fetches |
 
-The shared cache evicts a tile that nobody requested for 14 days, the
-inactive limit of the front proxy's cache zone.
+The tile cache evicts a tile that nobody requested for
+`HORIZON_CACHE_INACTIVE` and the oldest tiles beyond `HORIZON_CACHE_MAX_SIZE`.
 
 ## Credits
 

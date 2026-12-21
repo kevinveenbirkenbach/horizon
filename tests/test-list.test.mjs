@@ -4,7 +4,7 @@ import {mkdtempSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import reporter from "../tools/test-list/reporter.mjs";
-import {LIMIT, clean, clip, post} from "../tools/test-list/post.mjs";
+import {LIMIT, MAX_ARTIFACT_BYTES, clean, clip, post} from "../tools/test-list/post.mjs";
 
 const file = join(process.cwd(), "tests", "a.test.mjs");
 
@@ -81,6 +81,24 @@ test("the lists of several files are posted in their order", async () => {
   await post(env([listFile("pass unit > one\n"), listFile("skip e2e > two\n")], "success"), request);
   assert.equal(calls[0].output.text, "pass unit > one\nskip e2e > two");
   assert.equal(calls[0].output.title, "1 passed, 0 failed, 1 skipped");
+});
+
+test("an artifact above the size cap is refused before any request", async () => {
+  const request = async () => assert.fail("no check run request expected");
+  const oversized = listFile(`pass a > ${"x".repeat(MAX_ARTIFACT_BYTES)}\n`);
+  await assert.rejects(post(env([oversized], "success"), request), /byte cap/);
+});
+
+test("an artifact exactly at the size cap is still posted", async () => {
+  const calls = [];
+  const request = async (url, options) => {
+    calls.push(JSON.parse(options.body));
+    return {ok: true, status: 201};
+  };
+  const line = "pass a > ";
+  const atCap = listFile(`${line}${"x".repeat(MAX_ARTIFACT_BYTES - line.length)}`);
+  await post(env([atCap], "success"), request);
+  assert.equal(calls.length, 1);
 });
 
 test("a cancelled run and a run missing an artifact post nothing", async () => {

@@ -11,11 +11,13 @@ updates:
       key-handler-version:
         applies-to: version-updates
         patterns:
+          - "actions/checkout"
           - "actions/create-github-app-token"
           - "infinito-nexus/quality*"
       key-handler-security:
         applies-to: security-updates
         patterns:
+          - "actions/checkout"
           - "actions/create-github-app-token"
           - "infinito-nexus/quality*"
       github-actions-version:
@@ -23,6 +25,7 @@ updates:
         patterns:
           - "*"
         exclude-patterns:
+          - "actions/checkout"
           - "actions/create-github-app-token"
           - "infinito-nexus/quality*"
       github-actions-security:
@@ -30,5 +33,6 @@ updates:
         patterns:
           - "*"
         exclude-patterns:
+          - "actions/checkout"
           - "actions/create-github-app-token"
           - "infinito-nexus/quality*"
