@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.1] - 2026-12-21
+
+Changed:
+
+- Tests: role Playwright spec moves to *tests/e2e/playwright*
+- Tests: Infinito.Nexus now finds it where it looks for role-local tests
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): test layout
+
 ## [0.1.0] - 2026-12-21
 
 First release; no earlier tag, so this covers the whole history.
