@@ -1,7 +1,8 @@
-import {existsSync, readFileSync} from "node:fs";
+import {existsSync, readFileSync, statSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 
 export const LIMIT = 65535;
+export const MAX_ARTIFACT_BYTES = 1048576;
 
 export const clean = (text) => text.replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/g, "");
 
@@ -37,6 +38,12 @@ export const post = async (env, request) => {
   const files = required(env, "LIST_FILES").split("\n").filter((entry) => entry !== "");
   if (conclusion === "cancelled" || !files.every((file) => existsSync(file))) {
     return null;
+  }
+  for (const file of files) {
+    const size = statSync(file).size;
+    if (size > MAX_ARTIFACT_BYTES) {
+      throw new Error(`${file} is ${size} bytes, above the ${MAX_ARTIFACT_BYTES} byte cap for a test list`);
+    }
   }
   const lines = files.flatMap((file) => clean(readFileSync(file, "utf8")).split("\n")).filter((entry) => entry !== "");
   const heading = title(lines);

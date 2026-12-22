@@ -30,7 +30,20 @@ HORIZON_UPSTREAM_CA: "/etc/ssl/certs/ca-certificates.crt"
 #   upstream request.
 HORIZON_MAX_ZOOM: 11
 
-# Param HORIZON_RATE: sustained tile requests per second and client address.
+# Param HORIZON_CACHE_KEYS_SIZE: shared memory of the tile cache's key index;
+#   one megabyte holds about 8000 keys, so 20m hold about 160000 tiles.
+HORIZON_CACHE_KEYS_SIZE: "20m"
+
+# Param HORIZON_CACHE_MAX_SIZE: disk limit of the tile cache; the oldest
+#   tiles go first, so tiles can never fill the disk the shared caches use.
+HORIZON_CACHE_MAX_SIZE: "2g"
+
+# Param HORIZON_CACHE_INACTIVE: time after which a tile nobody requested
+#   leaves the tile cache.
+HORIZON_CACHE_INACTIVE: "30d"
+
+# Param HORIZON_RATE: sustained tile requests per second per client key: an
+#   IPv4 address or an IPv6 /64 network, the unit an end user holds.
 #   One skyline and one map ground load at most 32 tiles.
 HORIZON_RATE: 10
 

@@ -27,6 +27,10 @@ server
 {% for layer in HORIZON_LAYERS %}
   location ~ "^/{{ layer.name }}/(?<horizon_z>{{ range(HORIZON_MAX_ZOOM + 1) | reverse | join('|') }})/(?<horizon_x>0|[1-9][0-9]{0,{{ tail }}})/(?<horizon_y>0|[1-9][0-9]{0,{{ tail }}})\.png$"
   {
+    limit_except GET HEAD
+    {
+      deny all;
+    }
     limit_req zone={{ HORIZON_RATE_ZONE }} burst={{ HORIZON_BURST }} nodelay;
     set_by_lua_block $horizon_tile_valid { local tiles = 2 ^ tonumber(ngx.var.horizon_z) if tonumber(ngx.var.horizon_x) < tiles and tonumber(ngx.var.horizon_y) < tiles then return "1" end return "" }
     if ($horizon_tile_valid = "")
@@ -38,11 +42,10 @@ server
       return 403;
     }
     proxy_pass http://unix:{{ HORIZON_FETCH_SOCKET }}:/{{ layer.name }}/$horizon_z/$horizon_x/$horizon_y.png;
-    proxy_set_header Cookie "";
-    proxy_set_header Authorization "";
-    {% include 'roles/sys-svc-proxy/templates/headers/identity_request_strips.conf.j2' %}
+    proxy_pass_request_headers off;
+    proxy_pass_request_body off;
     {% include 'roles/sys-svc-proxy/templates/headers/upstream_strips.conf.j2' %}
-    proxy_cache cache;
+    proxy_cache {{ HORIZON_CACHE_ZONE }};
     proxy_cache_key "horizon:{{ layer.name }}:$horizon_z/$horizon_x/$horizon_y";
     proxy_cache_valid 200 30d;
     proxy_cache_valid 404 1h;
@@ -82,12 +85,13 @@ server
     proxy_ssl_trusted_certificate {{ HORIZON_UPSTREAM_CA }};
     proxy_connect_timeout 5s;
     proxy_read_timeout 15s;
+    proxy_pass_request_headers off;
+    proxy_pass_request_body off;
     proxy_set_header Host {{ upstream.hostname }};
     proxy_set_header User-Agent "{{ HORIZON_USER_AGENT }}";
-    proxy_set_header Cookie "";
     proxy_set_header Referer "https://{{ domain }}/";
-    proxy_set_header Authorization "";
-    {% include 'roles/sys-svc-proxy/templates/headers/identity_request_strips.conf.j2' %}
+    proxy_set_header If-None-Match $http_if_none_match;
+    proxy_set_header If-Modified-Since $http_if_modified_since;
   }
 {% endfor %}
 
