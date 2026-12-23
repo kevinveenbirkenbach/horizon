@@ -55,7 +55,7 @@ for (const [layer, host] of Object.entries({elevation: ELEVATION, map: MAP})) {
     const body = {body: "visitor", "Content-Length": "7"};
     const {status} = await stand.tile(`${path}?visitor=home`, {...reader(), from, ...VISITOR_HEADERS, ...addresses, ...body});
     assert.equal(status, 200);
-    const [seen, ...more] = stand.upstream.asked(path.replace(`/${layer}`, ""));
+    const [seen, ...more] = stand.upstream.asked(path);
     assert.equal(more.length, 0);
     assert.deepEqual(seen.headers, {host, "user-agent": USER_AGENT, referer: `https://${HOST}/`});
   });
@@ -65,12 +65,13 @@ for (const [status, body] of [[200, TILE], [404, Buffer.alloc(0)]]) {
   test(`an answer ${status} has no header of the upstream that names another place`, async () => {
     const path = newTile("map");
     stand.upstream.answer = () => ({...tileWith(UPSTREAM_HEADERS), status});
-    for (const cached of ["MISS", "HIT"]) {
+    for (const _ of ["new", "cached"]) {
       const answer = await stand.tile(path, reader());
-      assert.deepEqual([answer.status, answer.headers["x-cache-status"]], [status, cached]);
+      assert.deepEqual([answer.status, answer.headers["x-cache-status"]], [status, undefined]);
       assert.deepEqual(answer.body, body);
       assert.ok(!JSON.stringify(answer.headers).includes(MARK), JSON.stringify(answer.headers));
     }
+    assert.equal(stand.upstream.asked(path).length, 1);
   });
 }
 

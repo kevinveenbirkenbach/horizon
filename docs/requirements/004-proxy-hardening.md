@@ -89,6 +89,22 @@ release: its hardening notes and its two leads that need validation.
    merge App binding of the required check, the writers of the repository)
    remain the owner's read-only check; the size of the global budget against
    the OpenStreetMap policy; starting agent sessions from `main`.
+10. **Tiles per day** (*proposal*, 2026-12-23): an IPv4 address or an IPv6 /56
+    network may ask for at most `HORIZON_DAY_LIMIT` tiles, 640, within 24
+    hours of its first request, cached ones included. A household holds a /56,
+    so the day has a key of its own beside the /64 of the rate. One place
+    needs at most 32, so twenty places fit; the proxy serves the visitors of a
+    page, not a bulk download. The count is one number per client in shared
+    memory, which holds no tile. Rejected: a second `limit_req` zone, because
+    its slowest rate, one request a minute, allows 1440 a day; counting
+    different tiles only, because the memory would then hold which client
+    looked at which place; an exception for the onion service, whose visitors
+    all have the server's own address, because its pages get no tile by
+    default (their `Origin` is a foreign one).
+11. **Answers without cache state** (*proposal*, 2026-12-23): the visitor gets no
+    `X-Cache-Status`, and a tile nobody asks for leaves the cache after 7
+    days instead of 30, the time a browser keeps it. The tests count the
+    requests the upstream sees instead of reading the header.
 
 ## Approach
 
@@ -139,6 +155,11 @@ flowchart TD
   count against two buckets.
 - [ ] IPv4 clients that reach the listener as IPv4-mapped IPv6 addresses
   count per IPv4 address.
+- [ ] A client that got `HORIZON_DAY_LIMIT` tiles gets 429 for the next one,
+  also for a cached one, while another client gets a whole view.
+- [ ] Two IPv6 addresses of one /56 share the tiles of a day, two addresses
+  of different /56 networks do not.
+- [ ] No answer to a visitor holds the header `X-Cache-Status`.
 - [ ] `nginx -t` accepts the rendered `zones.conf.j2` and
   `proxy.conf.j2`.
 - [ ] The tile location names the cache zone `horizon_cache`, whose path is
@@ -194,9 +215,10 @@ flowchart TD
 - Integration: [ ] the job `proxy` of `ci.yml` renders the templates with
   the core repository's own includes, starts its openresty image with them
   and runs `tests/proxy/` against a recording upstream, for the header,
-  method, `nginx -t` and conditional request criteria; the two IPv6
-  criteria and the cache path are not covered there, so their proof runs on
-  a deployment of the role.
+  method, `nginx -t`, conditional request, network and day limit criteria
+  and for the missing `X-Cache-Status`; the IPv4-mapped addresses and the
+  cache path are not covered there, so their proof runs on a deployment of
+  the role.
 - E2E: [ ] the Playwright spec of the role still loads tiles through the
   proxy after the deploy; the workflow criteria are proved in a fixture
   repository, since `pull_request_target` runs only from the default branch.

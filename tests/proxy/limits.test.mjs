@@ -1,11 +1,14 @@
 import {after, before, test} from "node:test";
 import assert from "node:assert/strict";
+import {DAY_LIMIT} from "./stand/settings.mjs";
 import {startStand, until} from "./stand/stand.mjs";
 import {tileWith} from "./stand/upstream.mjs";
 import {newTile, newVisitor, reader} from "./stand/visitor.mjs";
 
 const CLIENT_BURST = 64;
 const CROWD = 100;
+const VIEW = 32;
+const AFTER_SHORT_LIFE = 2100;
 
 let stand;
 before(async () => {
@@ -21,10 +24,24 @@ test("a visitor above the burst gets 429 while another one still gets tiles", as
   const path = newTile("elevation");
   await stand.tile(path, reader());
   const from = newVisitor();
-  const answers = await together(3 * CLIENT_BURST, () => stand.tile(path, {...reader(), from}));
+  const answers = await together(DAY_LIMIT, () => stand.tile(path, {...reader(), from}));
   assert.ok(answers.slice(0, CLIENT_BURST).every(({status}) => status === 200));
   assert.deepEqual(statuses(answers), new Set([200, 429]));
   assert.equal((await stand.tile(path, reader())).status, 200);
+});
+
+test("a visitor gets a day's number of tiles and then 429, while another one gets a whole view", async () => {
+  const path = newTile("elevation");
+  await stand.tile(path, reader());
+  const walker = {...reader(), from: newVisitor()};
+  let served = 0;
+  await until(async () => {
+    served += (await stand.tile(path, walker)).status === 200;
+    return served === DAY_LIMIT;
+  }, "the last tile of the day");
+  assert.equal((await stand.tile(path, walker)).status, 429);
+  const other = {...reader(), from: newVisitor()};
+  assert.deepEqual(statuses(await together(VIEW, () => stand.tile(path, other))), new Set([200]));
 });
 
 const crowdForNewTiles = () => together(CROWD, () => stand.tile(newTile("map"), reader()));
@@ -39,7 +56,7 @@ test("cached tiles do not count against the global limit", async () => {
   const [cached, uncached] = await Promise.all([together(CROWD, () => stand.tile(path, reader())), crowdForNewTiles()]);
   assert.ok(statuses(uncached).has(429));
   assert.deepEqual(statuses(cached), new Set([200]));
-  assert.ok(cached.every(({headers}) => headers["x-cache-status"] === "HIT"));
+  assert.equal(stand.upstream.asked(path).length, 1);
 });
 
 test("an expired tile stays in use while the global limit is reached", async () => {
@@ -48,8 +65,10 @@ test("an expired tile stays in use while the global limit is reached", async () 
   await until(async () => (await stand.tile(path, reader())).status === 200, "room for one more fetch");
   await globalLimitReached();
   const old = await until(async () => {
+    const before = stand.upstream.asked(path).length;
+    await new Promise((done) => setTimeout(done, AFTER_SHORT_LIFE));
     const [, answer] = await Promise.all([crowdForNewTiles(), stand.tile(path, reader()), crowdForNewTiles()]);
-    return answer.headers["x-cache-status"] === "STALE" || answer.status !== 200 ? answer : null;
-  }, "the end of the short life of a tile");
+    return stand.upstream.asked(path).length === before ? answer : null;
+  }, "an expired tile the limit keeps from being renewed");
   assert.equal(old.status, 200);
 });

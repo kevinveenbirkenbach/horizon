@@ -1,7 +1,7 @@
 import {spawnSync} from "node:child_process";
-import {existsSync, readFileSync, readlinkSync, symlinkSync} from "node:fs";
+import {existsSync, readFileSync, readdirSync, readlinkSync, symlinkSync, writeFileSync} from "node:fs";
 import {delimiter, join, resolve} from "node:path";
-import {AUTHORITY, ELEVATION, IMAGE, MAP, NAMES_PORT, ONION, PRIMARY, UPSTREAM_PORT, USER_AGENT, renderFolder, required} from "./settings.mjs";
+import {AUTHORITY, DAY_LIMIT, ELEVATION, FRONT_PORTS, IMAGE, MAP, NAMES_PORT, ONION, PRIMARY, UPSTREAM_PORT, USER_AGENT, renderFolder, required} from "./settings.mjs";
 
 const HERE = import.meta.dirname;
 const ROLE = resolve(HERE, "../../../ansible/roles/web-app-cst-horizon");
@@ -17,6 +17,7 @@ const variables = (out) => ({
   HORIZON_USER_AGENT: USER_AGENT,
   HORIZON_GLOBAL_RATE: 10,
   HORIZON_GLOBAL_BURST: 50,
+  HORIZON_DAY_LIMIT: DAY_LIMIT,
   applications: {"svc-net-tor": {services: {tor: {node: ONION}}}},
 });
 
@@ -26,6 +27,14 @@ const link = (target, path) => {
   }
   if (readlinkSync(path) !== target) {
     throw new Error(`${path} already exists and is no link to ${target}`);
+  }
+};
+
+// Exception: another program held 443 on one of GitHub's machines, and core names both ports in its templates.
+const moveFromTakenPorts = (folder) => {
+  for (const entry of readdirSync(folder, {recursive: true, withFileTypes: true}).filter((found) => found.isFile())) {
+    const path = join(entry.parentPath, entry.name);
+    writeFileSync(path, readFileSync(path, "utf8").replace(/^(\s*listen (?:\[::\]:)?)(80|443)\b/gm, (_, start, port) => start + FRONT_PORTS[port]));
   }
 };
 
@@ -44,6 +53,7 @@ const render = (core, out) => {
   if (status !== 0) {
     throw new Error(`ansible-playbook ended with ${status}`);
   }
+  moveFromTakenPorts(join(out, "etc/nginx"));
   const image = readFileSync(join(out, "image"), "utf8");
   if (!IMAGE.startsWith(`${image}@`)) {
     throw new Error(`core runs ${image}, the tests pin ${IMAGE}`);

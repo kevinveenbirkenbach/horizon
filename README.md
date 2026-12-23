@@ -49,9 +49,9 @@ const map = await ground({latitude: 47.42, longitude: 10.98, tiles, size: 512});
 `ansible/roles/web-app-cst-horizon` is an Infinito.Nexus custom role. It
 serves `horizon.<primary domain>` with `/elevation/` and `/map/`, caches
 every tile in the front proxy as long as the upstream's caching headers
-allow (30 days without them), sends an identifying User-Agent and
-its own origin as referrer, strips cookies and client identity, rate-limits
-per client and
+allow (30 days without them) and somebody asks for it once in seven days,
+sends an identifying User-Agent and its own origin as referrer, strips
+cookies and client identity, limits each client per second and per day and
 grants CORS only to the deployment's own origins. See its
 [README](ansible/roles/web-app-cst-horizon/README.md).
 
@@ -67,8 +67,9 @@ the Python packages of `tests/proxy/stand/requirements.txt` and a checkout of
 [infinito-nexus/core](https://github.com/infinito-nexus/core) at the commit
 `ci.yml` names, in which they place two links. That repository has a licence
 of its own, the `LICENSE.md` of the checkout: read it before you use core.
-Horizon contains none of its files. The ports 80, 443, 5399 and 8443 must be
-free.
+Horizon contains none of its files. The ports 5399, 8443, 18080 and 18443 must
+be free. One test gives the loopback device of the machine seven addresses from
+`2001:db8::/32`, the network for examples, and takes them away at its end.
 
 ```sh
 export CORE_DIR=../core RENDER_DIR=/tmp/horizon-rendered

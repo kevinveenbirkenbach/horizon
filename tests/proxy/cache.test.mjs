@@ -20,7 +20,7 @@ before(async () => {
 });
 after(() => stand?.stop());
 
-const cacheStatus = ({headers}) => headers["x-cache-status"];
+const fetches = (path) => stand.upstream.asked(path).length;
 
 const once = async (path, answer) => {
   stand.upstream.answer = () => answer;
@@ -29,18 +29,24 @@ const once = async (path, answer) => {
 
 const expired = (path) =>
   until(async () => {
+    const before = fetches(path);
     const response = await stand.tile(path, reader());
-    return cacheStatus(response) === "HIT" ? null : response;
+    return fetches(path) > before ? response : null;
   }, `the end of the short life of ${path}`);
 
+const askedAgain = async (path) => {
+  const before = fetches(path);
+  await stand.tile(path, reader());
+  return fetches(path) > before;
+};
+
 for (const layer of ["elevation", "map"]) {
-  test(`the second request for a tile of ${layer} is a hit and the upstream saw one request`, async () => {
+  test(`the second request for a tile of ${layer} comes from the cache: the upstream saw one request`, async () => {
     const path = newTile(layer);
     const [first, second] = [await stand.tile(path, reader()), await stand.tile(path, reader())];
     assert.deepEqual([first.status, second.status], [200, 200]);
-    assert.deepEqual([cacheStatus(first), cacheStatus(second)], ["MISS", "HIT"]);
     assert.deepEqual(second.body, TILE);
-    assert.equal(stand.upstream.asked(path.replace(`/${layer}`, "")).length, 1);
+    assert.equal(fetches(path), 1);
   });
 }
 
@@ -51,9 +57,9 @@ test("an expired tile is revalidated with a conditional request", async () => {
   stand.upstream.answer = ({headers}) =>
     headers["if-none-match"] === marks.ETag ? {status: 304, headers: LONG} : tileWith(LONG);
   const renewed = await expired(path);
-  assert.deepEqual([renewed.status, cacheStatus(renewed)], [200, "REVALIDATED"]);
+  assert.equal(renewed.status, 200);
   assert.deepEqual(renewed.body, TILE);
-  const [, conditional] = stand.upstream.asked(path.replace("/elevation", ""));
+  const [, conditional] = stand.upstream.asked(path);
   assert.equal(conditional.headers["if-none-match"], marks.ETag);
   assert.equal(conditional.headers["if-modified-since"], marks["Last-Modified"]);
 });
@@ -64,8 +70,9 @@ for (const status of [206, 400, 401, 403, 429, 500, 502, 504, 520]) {
     await once(path, tileWith(SHORT));
     stand.upstream.answer = () => failure(status);
     const old = await expired(path);
-    assert.deepEqual([old.status, cacheStatus(old)], [200, "STALE"]);
+    assert.equal(old.status, 200);
     assert.deepEqual(old.body, TILE);
+    assert.ok(await askedAgain(path));
   });
 }
 
@@ -75,8 +82,9 @@ for (const [name, answer] of Object.entries({...NOT_A_TILE, "no answer": hangUp}
     await once(path, tileWith(SHORT));
     stand.upstream.answer = () => answer;
     const old = await expired(path);
-    assert.deepEqual([old.status, cacheStatus(old)], [200, "STALE"]);
+    assert.equal(old.status, 200);
     assert.deepEqual(old.body, TILE);
+    assert.ok(await askedAgain(path));
   });
 }
 
@@ -85,9 +93,10 @@ test("a missing tile is kept as long as the upstream allows, and the visitor is 
   const headers = {...SHORT, Expires: "Fri, 01 Jan 2100 00:00:00 GMT"};
   const missing = await once(path, {...failure(404), headers});
   assert.deepEqual([missing.status, missing.headers["cache-control"], missing.headers.expires], [404, undefined, undefined]);
+  assert.equal(await askedAgain(path), false);
   stand.upstream.answer = () => tileWith({});
   const found = await expired(path);
-  assert.deepEqual([found.status, cacheStatus(found)], [200, "EXPIRED"]);
+  assert.equal(found.status, 200);
 });
 
 for (const status of [200, 404]) {
@@ -97,7 +106,7 @@ for (const status of [200, 404]) {
       const answer = {...tileWith({[name]: value}), status};
       const [first, second] = [await once(path, answer), await once(path, answer)];
       assert.deepEqual([first.status, second.status], [status, status]);
-      assert.deepEqual([cacheStatus(first), cacheStatus(second)], ["MISS", "MISS"]);
+      assert.equal(fetches(path), 2);
     });
   }
 }
@@ -105,8 +114,8 @@ for (const status of [200, 404]) {
 test("an upstream cannot put a tile of its choice in place of the one asked for", async () => {
   const [path, other] = [newTile("map"), newTile("elevation")];
   const answer = await once(path, tileWith({"X-Accel-Redirect": other}));
-  assert.deepEqual([answer.status, cacheStatus(answer)], [200, "MISS"]);
-  assert.equal(stand.upstream.asked(other.replace("/elevation", "")).length, 0);
+  assert.equal(answer.status, 200);
+  assert.deepEqual([fetches(path), fetches(other)], [1, 0]);
 });
 
 for (const [name, answer] of Object.entries(NOT_A_TILE)) {
@@ -115,6 +124,6 @@ for (const [name, answer] of Object.entries(NOT_A_TILE)) {
     const broken = await once(path, {...answer, headers: {...answer.headers, ...LONG}});
     assert.deepEqual([broken.status, broken.body.length], [502, 0]);
     const healthy = await once(path, tileWith({}));
-    assert.deepEqual([healthy.status, cacheStatus(healthy)], [200, "MISS"]);
+    assert.deepEqual([healthy.status, fetches(path)], [200, 2]);
   });
 }

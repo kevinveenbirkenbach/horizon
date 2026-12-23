@@ -2,6 +2,7 @@
 application_id: "web-app-cst-horizon"
 domain: "{{ lookup('domain', application_id) }}"
 HORIZON_RATE_ZONE: "horizon_tiles"
+HORIZON_DAY_ZONE: "horizon_day"
 HORIZON_GLOBAL_ZONE: "horizon_upstream"
 HORIZON_CACHE_ZONE: "horizon_cache"
 HORIZON_CACHE_PATH: "{{ lookup('nginx', 'directories.cache.general') | regex_replace('/+$', '') }}-horizon"
