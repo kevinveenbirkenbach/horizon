@@ -1,0 +1,104 @@
+import {after, before, test} from "node:test";
+import assert from "node:assert/strict";
+import {startStand, until} from "./stand/stand.mjs";
+import {ELEVATION, HOST, MAP, PAGE, USER_AGENT} from "./stand/settings.mjs";
+import {TILE, hangUp, tileWith} from "./stand/upstream.mjs";
+import {newTile, newVisitor, reader} from "./stand/visitor.mjs";
+
+const MARK = "tracker.test";
+const LARGE = 2 ** 20;
+const TILE_PATH = /\/(elevation|map|terrarium|\d+)\/\d+\//;
+
+const VISITOR_HEADERS = {
+  Cookie: "session=visitor",
+  Authorization: "Bearer visitor",
+  Referer: `${PAGE}/?place=47.42,10.98`,
+  "User-Agent": "Visitor/1.0",
+  "Accept-Language": "de-AT",
+  "Sec-Fetch-Site": "same-site",
+  "Sec-CH-UA-Platform": "visitor",
+  "If-None-Match": '"visitor"',
+  "X-Visitor": "visitor",
+};
+
+const UPSTREAM_HEADERS = {
+  "Set-Cookie": `id=1; Domain=${MARK}`,
+  NEL: `{"report_to":"${MARK}","max_age":60}`,
+  "Report-To": `{"group":"${MARK}","max_age":60,"endpoints":[{"url":"https://${MARK}"}]}`,
+  "Reporting-Endpoints": `default="https://${MARK}"`,
+  "Alt-Svc": `h2="${MARK}:443"`,
+  Link: `<https://${MARK}>; rel=preconnect`,
+  Refresh: `0; url=https://${MARK}`,
+  "Clear-Site-Data": `"${MARK}"`,
+  "Access-Control-Allow-Origin": `https://${MARK}`,
+  "Access-Control-Expose-Headers": MARK,
+  "X-Any": MARK,
+  X_Any: MARK,
+  Set_Cookie: `id=1; Domain=${MARK}`,
+  "Cache-Control": `max-age=60, place="${MARK}"`,
+};
+
+const REFUSED = [301, 302, 303, 307, 308, 400, 403, 500, 503];
+const NO_TILE = [...REFUSED.map((status) => [status, 502]), [404, 404], [429, 429]];
+
+let stand;
+before(async () => {
+  stand = await startStand();
+});
+after(() => stand?.stop());
+
+for (const [layer, host] of Object.entries({elevation: ELEVATION, map: MAP})) {
+  test(`the upstream of ${layer} learns the tile and the proxy, nothing of the visitor`, async () => {
+    const path = newTile(layer);
+    const from = newVisitor();
+    const addresses = {"X-Forwarded-For": from, "X-Real-IP": from, Forwarded: `for=${from}`};
+    const body = {body: "visitor", "Content-Length": "7"};
+    const {status} = await stand.tile(`${path}?visitor=home`, {...reader(), from, ...VISITOR_HEADERS, ...addresses, ...body});
+    assert.equal(status, 200);
+    const [seen, ...more] = stand.upstream.asked(path.replace(`/${layer}`, ""));
+    assert.equal(more.length, 0);
+    assert.deepEqual(seen.headers, {host, "user-agent": USER_AGENT, referer: `https://${HOST}/`});
+  });
+}
+
+for (const [status, body] of [[200, TILE], [404, Buffer.alloc(0)]]) {
+  test(`an answer ${status} has no header of the upstream that names another place`, async () => {
+    const path = newTile("map");
+    stand.upstream.answer = () => ({...tileWith(UPSTREAM_HEADERS), status});
+    for (const cached of ["MISS", "HIT"]) {
+      const answer = await stand.tile(path, reader());
+      assert.deepEqual([answer.status, answer.headers["x-cache-status"]], [status, cached]);
+      assert.deepEqual(answer.body, body);
+      assert.ok(!JSON.stringify(answer.headers).includes(MARK), JSON.stringify(answer.headers));
+    }
+  });
+}
+
+for (const [status, seen] of NO_TILE) {
+  test(`an upstream answer ${status} brings the visitor neither its text nor its address`, async () => {
+    const headers = {"Content-Type": `text/html; place=${MARK}`, Location: `https://${MARK}/`};
+    stand.upstream.answer = () => ({status, headers, body: Buffer.alloc(LARGE, MARK)});
+    const answer = await stand.tile(newTile("map"), reader());
+    assert.deepEqual([answer.status, answer.body.length], [seen, 0]);
+    assert.ok(!JSON.stringify(answer.headers).includes(MARK), JSON.stringify(answer.headers));
+  });
+}
+
+test("no log names a tile, whatever the answer is", async () => {
+  const from = newVisitor();
+  const [served, failed] = [newTile("elevation"), newTile("map")];
+  stand.upstream.answer = () => ({...tileWith({}), body: Buffer.alloc(LARGE)});
+  assert.equal((await stand.tile(served, {...reader(), from})).status, 200);
+  assert.equal((await stand.tile(served, {...reader(), from, method: "POST"})).status, 403);
+  assert.equal((await stand.get(served, {...reader(), from})).status, 403);
+  stand.upstream.answer = () => hangUp;
+  assert.equal((await stand.tile(failed, {...reader(), from})).status, 502);
+  const crowd = await Promise.all(Array.from({length: 200}, () => stand.tile(served, {...reader(), from})));
+  assert.ok(crowd.some(({status}) => status === 429));
+  await stand.get("/marker", {...reader(), Host: "localhost"});
+  const lines = await until(() => {
+    const written = stand.logs().split("\n");
+    return written.some((line) => line.includes("/marker")) && written;
+  }, "the log line of a request for another host");
+  assert.deepEqual(lines.filter((line) => TILE_PATH.test(line)), []);
+});

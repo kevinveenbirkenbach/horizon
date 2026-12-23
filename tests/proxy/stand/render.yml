@@ -1,0 +1,51 @@
+---
+- name: Render the tile proxy with the templates and plugins of core
+  hosts: localhost
+  connection: local
+  gather_subset: ["!all", hardware]
+  vars_files:
+    - roles/web-app-cst-horizon/defaults/main.yml
+    - roles/web-app-cst-horizon/vars/main.yml
+    - roles/sys-front-inj-all/vars/main.yml
+  vars:
+    global: "{{ lookup('nginx', 'directories.configuration.global') }}"
+    vhosts: "{{ lookup('network_siblings', lookup('domain', application_id)) }}"
+    files:
+      - src: roles/sys-svc-webserver-core/templates/nginx.conf.j2
+        dest: "{{ lookup('nginx', 'files.configuration') }}"
+      - src: roles/sys-svc-webserver-core/templates/default_server.conf.j2
+        dest: "{{ global }}default_server.conf"
+      - src: roles/web-app-cst-horizon/templates/zones.conf.j2
+        dest: "{{ global }}horizon-{{ application_id }}.conf"
+  tasks:
+    - name: Read the applications once for every task
+      applications_carrier: {}
+    - name: Create the folders of the server files
+      ansible.builtin.file:
+        path: "{{ out }}{{ item }}"
+        state: directory
+        mode: "0755"
+      loop: "{{ lookup('nginx', 'directories.configuration.http_includes') }}"
+    - name: Render the shared server files
+      ansible.builtin.template:
+        src: "{{ item.src }}"
+        dest: "{{ out }}{{ item.dest }}"
+        mode: "0644"
+      loop: "{{ files }}"
+    - name: Render the vhost for every network core serves it under
+      ansible.builtin.template:
+        src: roles/web-app-cst-horizon/templates/proxy.conf.j2
+        dest: "{{ out }}{{ lookup('nginx', 'files.domain', domain) }}"
+        mode: "0644"
+      vars:
+        domain: "{{ vhost }}"
+        inj_enabled: "{{ lookup('applications') | inj_enabled(application_id, SRV_WEB_INJ_COMP_FEATURES_ALL) }}"
+        webserver_csp_hashes_extra_by_vhost: "{{ {domain: {}} }}"
+      loop: "{{ vhosts }}"
+      loop_control:
+        loop_var: vhost
+    - name: Name the image core runs
+      ansible.builtin.copy:
+        content: "{{ lookup('config', 'svc-prx-openresty', 'services.openresty.image') }}:{{ lookup('config', 'svc-prx-openresty', 'services.openresty.version') }}"
+        dest: "{{ out }}/image"
+        mode: "0644"

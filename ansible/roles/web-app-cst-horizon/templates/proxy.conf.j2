@@ -12,6 +12,8 @@ server
   {% set aca_origin = "$horizon_cors_origin always" %}
   {% include 'roles/sys-svc-proxy/templates/headers/access_control_allow.conf.j2' %}
 
+  access_log off;
+  error_log /dev/null crit;
   add_header Vary Origin always;
   add_header X-Cache-Status $upstream_cache_status always;
   limit_req_status 429;
@@ -32,7 +34,16 @@ server
       deny all;
     }
     limit_req zone={{ HORIZON_RATE_ZONE }} burst={{ HORIZON_BURST }} nodelay;
-    set_by_lua_block $horizon_tile_valid { local tiles = 2 ^ tonumber(ngx.var.horizon_z) if tonumber(ngx.var.horizon_x) < tiles and tonumber(ngx.var.horizon_y) < tiles then return "1" end return "" }
+    set_by_lua_block $horizon_tile_valid
+    {
+      local z, x, y = ngx.var.horizon_z, ngx.var.horizon_x, ngx.var.horizon_y
+      local tiles = 2 ^ tonumber(z)
+      local plain = "/{{ layer.name }}/" .. z .. "/" .. x .. "/" .. y .. ".png"
+      if tonumber(x) < tiles and tonumber(y) < tiles and ngx.var.request_uri:match("^[^?]*") == plain then
+        return "1"
+      end
+      return ""
+    }
     if ($horizon_tile_valid = "")
     {
       return 404;
@@ -44,17 +55,18 @@ server
     proxy_pass http://unix:{{ HORIZON_FETCH_SOCKET }}:/{{ layer.name }}/$horizon_z/$horizon_x/$horizon_y.png;
     proxy_pass_request_headers off;
     proxy_pass_request_body off;
+    proxy_set_header Content-Length "";
     {% include 'roles/sys-svc-proxy/templates/headers/upstream_strips.conf.j2' %}
     proxy_cache {{ HORIZON_CACHE_ZONE }};
-    proxy_cache_key "horizon:{{ layer.name }}:$horizon_z/$horizon_x/$horizon_y";
+    proxy_cache_key "horizon-stripped:{{ layer.name }}:$horizon_z/$horizon_x/$horizon_y";
     proxy_cache_valid 200 30d;
     proxy_cache_valid 404 1h;
     proxy_cache_lock on;
     proxy_cache_revalidate on;
-    proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
-    proxy_ignore_headers Set-Cookie Vary;
-    proxy_hide_header Set-Cookie;
-    proxy_hide_header Access-Control-Allow-Origin;
+    proxy_cache_use_stale error timeout updating http_429 http_502;
+    proxy_ignore_headers Vary;
+    proxy_hide_header Cache-Control;
+    proxy_hide_header Expires;
     expires 7d;
   }
 {% endfor %}
@@ -68,7 +80,35 @@ server
 server
 {
   listen unix:{{ HORIZON_FETCH_SOCKET }};
+  access_log off;
+  error_log /dev/null crit;
   limit_req_status 429;
+  lua_transform_underscores_in_response_headers off;
+  header_filter_by_lua_block
+  {
+    local status, headers = ngx.status, ngx.header
+    local tile = status == ngx.HTTP_OK and headers["content-type"] == "image/png" and not headers["content-encoding"]
+    local asked = ngx.var.http_if_none_match or ngx.var.http_if_modified_since
+    local passed = {}
+    if tile or status == ngx.HTTP_NOT_MODIFIED and asked then
+      passed = {["content-type"] = true, ["content-length"] = true, etag = true, ["last-modified"] = true, ["cache-control"] = true, expires = true}
+    elseif status == ngx.HTTP_NOT_FOUND then
+      passed = {["cache-control"] = true, expires = true}
+    elseif status ~= ngx.HTTP_TOO_MANY_REQUESTS then
+      ngx.status = ngx.HTTP_BAD_GATEWAY
+    end
+    for name in pairs(ngx.resp.get_headers(0)) do
+      if not passed[name] then
+        headers[name] = nil
+      end
+    end
+  }
+  body_filter_by_lua_block
+  {
+    if ngx.status ~= ngx.HTTP_OK then
+      ngx.arg[1] = nil
+    end
+  }
 
 {% for layer in HORIZON_LAYERS %}
 {% set upstream = layer.upstream | urlsplit %}
@@ -89,7 +129,8 @@ server
     proxy_pass_request_body off;
     proxy_set_header Host {{ upstream.hostname }};
     proxy_set_header User-Agent "{{ HORIZON_USER_AGENT }}";
-    proxy_set_header Referer "https://{{ domain }}/";
+    proxy_set_header Referer "https://{{ lookup('domain', application_id) }}/";
+    proxy_ignore_headers X-Accel-Redirect X-Accel-Expires X-Accel-Limit-Rate X-Accel-Buffering X-Accel-Charset;
     proxy_set_header If-None-Match $http_if_none_match;
     proxy_set_header If-Modified-Since $http_if_modified_since;
   }

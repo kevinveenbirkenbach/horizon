@@ -12,6 +12,7 @@ const [FIRST, SECOND, HEAD, LATER] = ["a", "b", "c", "d"].map((letter) => letter
 
 const labelEvent = (event, login) => ({event, actor: {login}, label: {name: LABEL}});
 const takenOff = [[labelEvent("labeled", "octo-owner"), labelEvent("unlabeled", "octo-owner")]];
+const signedBy = (login) => ({commit: {verification: {verified: true}}, author: {login: "octo-owner"}, committer: login && {login}});
 const broken = (match, pages) => ({match, pages, exit: 1});
 
 const approvedPull = () => ({
@@ -22,14 +23,16 @@ const approvedPull = () => ({
   events: [[labelEvent("labeled", "octo-owner")]],
   live: {state: "open", head: {sha: HEAD}, base: {ref: "main"}, labels: [{name: LABEL}]},
   commits: [[{sha: FIRST}], [{sha: SECOND}, {sha: HEAD}]],
+  head: signedBy("octo-owner"),
   view: {state: "OPEN", autoMergeRequest: {mergeMethod: "MERGE"}},
   failures: [],
 });
 
-const answers = ({failures, events, commits, live, view}) => [
+const answers = ({failures, events, commits, head, live, view}) => [
   ...failures,
   {match: "/issues/7/events", pages: events, exit: 0},
   {match: "/pulls/7/commits", pages: commits, exit: 0},
+  {match: `/commits/${HEAD} `, pages: [head], exit: 0},
   {match: "/pulls/7 ", pages: [live], exit: 0},
   {match: `pr view ${PULL_URL} `, pages: [view], exit: 0},
   {match: "/check-runs", pages: [], exit: 0},
@@ -105,13 +108,13 @@ test("a code owner's label on an open pull request counts", () => {
 
 test("a label from somebody who is no code owner, or only sounds like one, does not count", () => {
   for (const sender of ["somebody", "octo", "owner", "octo-owner2", "not-octo-owner"]) {
-    assert.ok(!accepts({sender, events: [[labelEvent("labeled", sender)]]}), sender);
+    assert.ok(!accepts({sender, events: [[labelEvent("labeled", sender)]], head: signedBy(sender)}), sender);
   }
 });
 
 test("only the last line for the whole repository names its code owners", () => {
   const owners = "* @former-owner\n* @octo-owner @second-owner\n/docs/ @writer";
-  const by = (sender) => accepts({owners, sender, events: [[labelEvent("labeled", sender)]]});
+  const by = (sender) => accepts({owners, sender, events: [[labelEvent("labeled", sender)]], head: signedBy(sender)});
   assert.deepEqual(["octo-owner", "second-owner", "former-owner", "writer"].map(by), [true, true, false, false]);
 });
 
@@ -145,13 +148,26 @@ test("a pull request that moved on after the label is refused", () => {
   assert.ok(!accepts({base: "feature/below", live: {...live, ...moved.retargeted}}), "labelled on another branch");
 });
 
+test("a label on a commit that the one who set it did not sign does not count, whoever is its author", () => {
+  const heads = {
+    "signed by an agent": signedBy("claude"),
+    "made on GitHub": signedBy("web-flow"),
+    "signed by another code owner": signedBy("second-owner"),
+    "signed by a key GitHub does not know": {...signedBy("octo-owner"), commit: {verification: {verified: false}}},
+    "of an unknown committer": signedBy(null),
+  };
+  for (const [name, head] of Object.entries(heads)) {
+    assert.ok(!accepts({owners: "* @octo-owner @second-owner", head}), name);
+  }
+});
+
 test("a repeated run approves nothing, whatever the label says", () => {
   assert.ok(!accepts({attempt: "2"}));
 });
 
 test("a question GitHub leaves unanswered, or answers halfway, refuses the label", () => {
-  const {events, live} = approvedPull();
-  const questions = {"/issues/7/events": events, "/pulls/7 ": [live]};
+  const {events, head, live} = approvedPull();
+  const questions = {"/issues/7/events": events, "/pulls/7 ": [live], [`/commits/${HEAD} `]: [head]};
   for (const [match, pages] of Object.entries(questions)) {
     assert.ok(!accepts({failures: [broken(match, pages)]}), `${match} fails after its answer`);
     assert.ok(!accepts({failures: [{match, pages: [], exit: 0}]}), `${match} answers nothing`);
@@ -183,11 +199,12 @@ test("the second look leaves a standing label and a merged pull request alone", 
   assert.deepEqual(run("recheck.sh", {...approvedPull(), events: takenOff, view}), untouched);
 });
 
-test("the second look withdraws the approval of a repeated run or of a label that is gone, not a code owner's, or unknown", () => {
+test("the second look withdraws the approval of a repeated run, of a commit the owner did not sign, or of a label that is gone, not a code owner's, or unknown", () => {
   const looks = {
     gone: {events: takenOff},
     repeated: {attempt: "2"},
-    "somebody else's": {sender: "somebody", events: [[labelEvent("labeled", "somebody")]]},
+    unsigned: {head: signedBy("claude")},
+    "somebody else's": {sender: "somebody", events: [[labelEvent("labeled", "somebody")]], head: signedBy("somebody")},
     unknown: {failures: [broken("/issues/7/events", []), broken("--json state", [])]},
   };
   const withdrawn = {status: 0, verdicts: failed(FIRST, SECOND, HEAD), merges: ["disarmed"]};

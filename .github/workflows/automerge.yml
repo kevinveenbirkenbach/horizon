@@ -32,7 +32,7 @@ jobs:
           client-id: ${{ secrets.BOT_APP_CLIENT_ID }}
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
 
-      - name: Refuse a label from anyone but a code owner, a pull request that moved on, or a re-run
+      - name: Refuse a label from anyone but a code owner, on a commit that owner did not sign, on a pull request that moved on, or in a re-run
         if: ${{ github.event.action == 'labeled' && !github.event.pull_request.draft }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}

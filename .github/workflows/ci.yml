@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  unit:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -28,7 +28,9 @@ jobs:
           node-version-file: .nvmrc
 
       - name: Run the unit tests
-        run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./tools/test-list/reporter.mjs --test-reporter-destination=test-list.txt "tests/*.test.mjs" ".github/automerge/*.test.mjs"
+        run: |
+          ls tests/*.test.mjs .github/automerge/*.test.mjs
+          node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./tools/test-list/reporter.mjs --test-reporter-destination=test-list.txt "tests/*.test.mjs" ".github/automerge/*.test.mjs"
 
       - name: Upload the test list
         if: ${{ !cancelled() }}
@@ -37,6 +39,67 @@ jobs:
           name: test-list
           path: test-list.txt
           retention-days: 7
+
+  proxy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      CORE_DIR: ${{ github.workspace }}/core
+      RENDER_DIR: ${{ github.workspace }}/rendered
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out the templates and plugins of core
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: infinito-nexus/core
+          ref: df5efa1180b3c884e432343cd88ec53b6b857a1f
+          path: core
+          persist-credentials: false
+          sparse-checkout: |
+            group_vars
+            meta
+            plugins
+            roles
+            utils
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install Ansible
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ansible"
+          "$RUNNER_TEMP/ansible/bin/pip" install --quiet --require-hashes --only-binary :all: --requirement tests/proxy/stand/requirements.txt
+          echo "$RUNNER_TEMP/ansible/bin" >> "$GITHUB_PATH"
+
+      - name: Render the proxy with the templates of core
+        run: node tests/proxy/stand/render.mjs
+
+      - name: Prove the proxy against a fake map service
+        run: |
+          ls tests/proxy/*.test.mjs
+          node --test --test-concurrency=1 --test-reporter=spec "tests/proxy/*.test.mjs"
+
+  test:
+    needs: [unit, proxy]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    permissions: {}
+    steps:
+      - name: Require both jobs
+        env:
+          UNIT: ${{ needs.unit.result }}
+          PROXY: ${{ needs.proxy.result }}
+        run: |
+          test "$UNIT $PROXY" = "success success"
 
   quality:
     permissions:

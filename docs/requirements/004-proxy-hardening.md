@@ -49,8 +49,8 @@ release: its hardening notes and its two leads that need validation.
 5. **Checkout under review**: `actions/checkout` joins the Dependabot
    `key-handler` groups beside `actions/create-github-app-token` and the
    quality workflow, because it runs in jobs that go on to hold the merge
-   App key or a `checks: write` token and the other groups merge on their
-   own. Every checkout already pins a full commit SHA and sets
+   App key or a `checks: write` token, so a new release of it is looked
+   at by itself. Every checkout already pins a full commit SHA and sets
    `persist-credentials: false`; that stays. Rejected: moving the checkout
    after the key step, because the key step reads the repository's scripts
    in the same job and nothing runs before the checkout.
@@ -75,7 +75,11 @@ release: its hardening notes and its two leads that need validation.
    2026-12-23 so do the run that a push to a labelled pull request starts,
    where it reaches the old head too, and the run that closing one without a
    merge starts. A repeated run of the `label` job approves nothing. After
-   any of these, a code owner takes the label off and sets it again. A push
+   any of these, a code owner takes the label off and sets it again. The
+   label counts only on a head commit whose signature GitHub verified and
+   whose committer is the code owner who set it, so a label merges only what
+   that owner signed. On a pull request of Dependabot, or after GitHub's
+   "Update branch" button, the code owner first signs a commit on top. A push
    by Dependabot to a labelled pull request ends in a red `label` job,
    because its runs cannot read the App key. Only the grant (the `labeled`
    event) still requires the default branch as base. Rejected: running it
@@ -163,6 +167,9 @@ flowchart TD
   also when that commit is no longer part of the pull request (unit test).
 - [x] A repeated run of the `label` job approves nothing, whatever the label
   says, and withdraws what stands (unit tests).
+- [x] The label counts only on a head commit whose signature GitHub verified
+  and whose committer is the code owner who set it, not on one signed by an
+  agent, by GitHub or by another code owner (unit tests).
 - [ ] After a push to a labelled pull request its old head shows a failing
   `merge-approved` titled "New push by ...", and after closing one without a
   merge its head shows one titled "Closed by ..." (seen on GitHub).
@@ -184,11 +191,12 @@ flowchart TD
   `operator-approved` against a stand-in for `gh`: who may approve, what is
   approved, and what a removal withdraws. It does not read the conditions
   of the workflow, so the criteria on its events stay open.
-- Integration: [ ] a rendered-config check against `nginx -t` and a
-  recording upstream for the header, method, rate-key and cache criteria;
-  n/a as a repository test: the templates need the core repository's
-  includes and the openresty image, which CI of this repository does not
-  have, so the proof runs on a deployment of the role.
+- Integration: [ ] the job `proxy` of `ci.yml` renders the templates with
+  the core repository's own includes, starts its openresty image with them
+  and runs `tests/proxy/` against a recording upstream, for the header,
+  method, `nginx -t` and conditional request criteria; the two IPv6
+  criteria and the cache path are not covered there, so their proof runs on
+  a deployment of the role.
 - E2E: [ ] the Playwright spec of the role still loads tiles through the
   proxy after the deploy; the workflow criteria are proved in a fixture
   repository, since `pull_request_target` runs only from the default branch.
