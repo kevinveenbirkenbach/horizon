@@ -27,13 +27,36 @@ attribution, which the library exports as `credits`.
   - Norway terrain data © Kartverket
   - United Kingdom terrain data © Environment Agency copyright and/or database right 2015. All rights reserved
   - United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
+- **Provider licences**, as the attribution page of Terrain Tiles names
+  them, read on 2026-12-23:
+  - Australia: CC BY 4.0 (<https://creativecommons.org/licenses/by/4.0/>)
+  - Austria: CC BY 3.0 AT
+    (<https://creativecommons.org/licenses/by/3.0/at/>)
+  - Canada: Open Government Licence – Canada
+    (<https://open.canada.ca/en/open-government-licence-canada>)
+  - Mexico: INEGI, free use of information
+    (<https://www.inegi.org.mx/inegi/terminos.html>)
+  - New Zealand: CC BY 3.0 NZ
+    (<https://creativecommons.org/licenses/by/3.0/nz/>)
+  - Norway: CC BY 4.0 (<https://creativecommons.org/licenses/by/4.0/>)
+  - United Kingdom: Open Government Licence v3.0
+    (<https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/>)
+  - Europe: EU-DEM, attribution to Copernicus
+  - ArcticDEM: use, distribution and change without permission
+  - ETOPO1, 3DEP, GMTED2010 and SRTM: public domain
+- **Changes**: Terrain Tiles merges the providers' data into one grid of
+  tiles; horizon computes the skyline from those tiles. No provider
+  endorses horizon.
 
 ## Map: OpenStreetMap
 
 - **Name**: OpenStreetMap standard tile layer
 - **URL**: `https://tile.openstreetmap.org/{z}/{x}/{y}.png`
 - **Attribution**: "© OpenStreetMap contributors", data under the Open
-  Database License; see <https://www.openstreetmap.org/copyright>.
+  Database License; see <https://www.openstreetmap.org/copyright>. A page
+  that draws the map shows this line on the map or next to it, visible
+  without a click and linked to that address
+  (<https://osmfoundation.org/wiki/Licence/Attribution_Guidelines>).
 - **Usage policy**: <https://operations.osmfoundation.org/policies/tiles/>.
   The role meets it with a caching proxy that honours the server's
   caching headers and revalidates expired tiles, an identifying

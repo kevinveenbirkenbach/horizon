@@ -3,12 +3,15 @@
 #   GH_TOKEN           token that reads the pull request and its issue events
 #   GITHUB_EVENT_PATH  payload of the pull_request_target labeled event
 #   GITHUB_REPOSITORY  owner/name of this repository
+#   GITHUB_RUN_ATTEMPT 1 on the first run, higher on every re-run
 # Exit codes:
-#   0  the sender is listed for "*" in the checked-out .github/CODEOWNERS, the latest
+#   0  this is no re-run, the sender is listed for "*" in the checked-out .github/CODEOWNERS, the latest
 #      operator-approved label event of the pull request is the sender adding it, and the
 #      live pull request is open, against the default branch, labelled and at the event head
 #   1  any of these does not hold
 set -euo pipefail
+
+test "$GITHUB_RUN_ATTEMPT" = 1
 
 number=$(jq -r .pull_request.number "$GITHUB_EVENT_PATH")
 head_sha=$(jq -r .pull_request.head.sha "$GITHUB_EVENT_PATH")

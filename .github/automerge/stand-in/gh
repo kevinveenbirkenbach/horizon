@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Environment:
+#   GH_ANSWERS  JSON list of {match, pages, exit}; the first one whose match is part of the call answers it
+#   GH_CALLS    file that gets the arguments of every call as one JSON list per line
+# Exit codes:
+#   the exit of the answer, or 64 when no answer fits the call
+set -euo pipefail
+
+printf '%s\n' "$@" | jq -Rnc '[inputs]' >> "$GH_CALLS"
+
+answer=$(jq -c --arg call "$*" 'first(.[] | select(.match as $match | $call | contains($match)))' "$GH_ANSWERS")
+if [ -z "$answer" ]; then
+  echo "gh stand-in: no answer for: $*" >&2
+  exit 64
+fi
+
+pages='.pages[:1][]'
+shown=.
+filter=.
+previous=
+for argument in "$@"; do
+  [ "$argument" != --paginate ] || pages='.pages[]'
+  [ "$previous" != --json ] || shown="{$argument}"
+  [ "$previous" != --jq ] || filter=$argument
+  previous=$argument
+done
+
+jq -c "$pages | $shown" <<< "$answer" | jq -r "$filter"
+exit "$(jq .exit <<< "$answer")"

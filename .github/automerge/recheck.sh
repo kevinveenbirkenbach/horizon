@@ -3,6 +3,7 @@
 #   GH_TOKEN           merge App token
 #   GITHUB_EVENT_PATH  payload of the pull_request_target labeled event
 #   GITHUB_REPOSITORY  owner/name of this repository
+#   GITHUB_RUN_ATTEMPT 1 on the first run, higher on every re-run
 #   TITLE              title of the failing merge-approved check runs revoke.sh posts
 # Exit codes:
 #   0  the label still stands as owner-label.sh demands, the pull request is merged,

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Environment:
 #   GH_TOKEN           merge App token
-#   GITHUB_EVENT_PATH  payload of the pull_request_target unlabeled or edited event
+#   GITHUB_EVENT_PATH  payload of a pull_request_target event; its .before, the head before a push, is withdrawn too
 #   GITHUB_REPOSITORY  owner/name of this repository
 #   TITLE              title of the failing merge-approved check runs
 # Exit codes:
@@ -11,6 +11,7 @@ set -uo pipefail
 
 number=$(jq -r .pull_request.number "$GITHUB_EVENT_PATH")
 head_sha=$(jq -r .pull_request.head.sha "$GITHUB_EVENT_PATH")
+before=$(jq -r '.before // empty' "$GITHUB_EVENT_PATH")
 pr_url=$(jq -r .pull_request.html_url "$GITHUB_EVENT_PATH")
 status=0
 
@@ -27,6 +28,7 @@ while read -r sha; do
     -f name=merge-approved -f head_sha="${sha}" -f status=completed -f conclusion=failure \
     -f "output[title]=${TITLE}" -f "output[summary]=Approval of ${sha} withdrawn." || status=1
 done <<< "${head_sha}
+${before}
 ${commits}"
 
 exit "$status"
