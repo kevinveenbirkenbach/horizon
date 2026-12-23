@@ -93,11 +93,14 @@ the approval of this document and may veto each one at review.
    `credits.elevationNotices` and compares it with the list in `NOTICE.md`;
    the test holds no notice text of its own, so it checks that the document
    follows the export and pins no wording. Rejected: a per-source table of
-   licences in `NOTICE.md`, because the attribution page is their source
-   and a copy would age. Amended 2026-12-18 by operator pick 4db28fd3: a
-   test that only reads `NOTICE.md` is a text-presence test, which the
-   review rules delete; the list and the author line are checked once at
-   the checkpoint instead, like the wording.
+   licences in `NOTICE.md`, because the attribution page is their source and
+   a copy would age. Amended 2026-12-18 by operator pick 4db28fd3: a test
+   that only reads `NOTICE.md` is a text-presence test, which the review
+   rules delete; the list and the author line are checked once at the
+   checkpoint instead, like the wording. Amended 2026-12-23: `NOTICE.md`
+   lists the licences after all, with the date they were read, because
+   several of them (CC BY, Open Government Licence) ask to be named together
+   with the data and a link to a page of somebody else can break.
 7. **Readers of the module**: the `credits` bullet of `README.md` names
    `author`, `elevationHead` and `elevationNotices` and says that
    `elevation` is head and notices joined; the Credits section of the

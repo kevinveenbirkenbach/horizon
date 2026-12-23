@@ -69,12 +69,18 @@ release: its hardening notes and its two leads that need validation.
    pull request can claim. Rejected: no cap, because the clip works on the
    text after it is in memory; clipping the file, because a list that big is
    not from this reporter.
-8. **Withdrawal on every unlabel and base change**: `revoke.sh` runs for
-   every removal of `operator-approved` and for every base change of a pull
-   request from this repository, whatever the base is. Only the grant (the
-   `labeled` event) still requires the default branch as base. Rejected:
-   running it for fork heads too, because a fork pull request is never
-   approved and its commits do not exist in this repository for a check run.
+8. **Withdrawal on every unlabel and base change**: the runs of every
+   removal of `operator-approved` and of every base change of a pull request
+   from this repository call `revoke.sh`, whatever the base is. Since
+   2026-12-23 so do the run that a push to a labelled pull request starts,
+   where it reaches the old head too, and the run that closing one without a
+   merge starts. A repeated run of the `label` job approves nothing. After
+   any of these, a code owner takes the label off and sets it again. A push
+   by Dependabot to a labelled pull request ends in a red `label` job,
+   because its runs cannot read the App key. Only the grant (the `labeled`
+   event) still requires the default branch as base. Rejected: running it
+   for fork heads too, because a fork pull request is never approved and its
+   commits do not exist in this repository for a check run.
 9. **Not in this requirement**: the two leads that need hosted facts (the
    merge App binding of the required check, the writers of the repository)
    remain the owner's read-only check; the size of the global budget against
@@ -141,9 +147,9 @@ flowchart TD
   `key-handler` groups and excludes it from both `github-actions` groups;
   the next checkout bump arrives as a `key-handler` pull request that
   `automerge.yml` does not merge.
-- [ ] Every `uses:` in `.github/workflows` still carries a 40-digit commit
+- [x] Every `uses:` in `.github/workflows` still carries a 40-digit commit
   SHA and every `actions/checkout` still sets `persist-credentials: false`.
-- [ ] `.nvmrc` holds `24.24.0` and every `actions/setup-node` step in
+- [x] `.nvmrc` holds `24.24.0` and every `actions/setup-node` step in
   `.github/workflows` sets `node-version-file: .nvmrc` and no
   `node-version`.
 - [ ] Removing `operator-approved` from a pull request of this repository
@@ -153,7 +159,14 @@ flowchart TD
   to the default branch, runs `revoke.sh`.
 - [ ] Adding `operator-approved` to a pull request that targets another
   branch than the default runs no step of the `label` job.
-- [ ] `actionlint` reports nothing for `.github/workflows`.
+- [x] `revoke.sh` posts a failing `merge-approved` on the head before a push,
+  also when that commit is no longer part of the pull request (unit test).
+- [x] A repeated run of the `label` job approves nothing, whatever the label
+  says, and withdraws what stands (unit tests).
+- [ ] After a push to a labelled pull request its old head shows a failing
+  `merge-approved` titled "New push by ...", and after closing one without a
+  merge its head shows one titled "Closed by ..." (seen on GitHub).
+- [x] `actionlint` reports nothing for `.github/workflows`.
 
 ### Test list post script
 
@@ -167,6 +180,10 @@ flowchart TD
 - Unit: [x] `an artifact above the size cap is refused before any request`
   and [x] `an artifact exactly at the size cap is still posted` in
   `tests/test-list.test.mjs`; the existing tests of that file keep passing.
+  [x] `.github/automerge/automerge.test.mjs` runs the four scripts behind
+  `operator-approved` against a stand-in for `gh`: who may approve, what is
+  approved, and what a removal withdraws. It does not read the conditions
+  of the workflow, so the criteria on its events stay open.
 - Integration: [ ] a rendered-config check against `nginx -t` and a
   recording upstream for the header, method, rate-key and cache criteria;
   n/a as a repository test: the templates need the core repository's

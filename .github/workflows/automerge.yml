@@ -2,19 +2,19 @@ name: Auto-merge
 
 on:
   pull_request_target:
-    types: [edited, labeled, unlabeled]
+    types: [closed, edited, labeled, synchronize, unlabeled]
 
 permissions:
   contents: read
 
 jobs:
   label:
-    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && ((github.event.action == 'labeled' && github.event.label.name == 'operator-approved' && github.event.pull_request.base.ref == github.event.repository.default_branch) || (github.event.action == 'unlabeled' && github.event.label.name == 'operator-approved') || (github.event.action == 'edited' && github.event.changes.base.ref.from != '')) }}
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && ((github.event.action == 'labeled' && github.event.label.name == 'operator-approved' && github.event.pull_request.base.ref == github.event.repository.default_branch) || (github.event.action == 'unlabeled' && github.event.label.name == 'operator-approved') || (github.event.action == 'edited' && github.event.changes.base.ref.from != '') || ((github.event.action == 'synchronize' || (github.event.action == 'closed' && !github.event.pull_request.merged)) && contains(github.event.pull_request.labels.*.name, 'operator-approved'))) }}
     runs-on: ubuntu-24.04
     environment: updater
     timeout-minutes: 5
     concurrency:
-      group: automerge-${{ github.event.action }}-${{ github.event.pull_request.number }}
+      group: automerge-${{ github.event.action }}-${{ github.event.pull_request.number }}-${{ github.event.before }}
       cancel-in-progress: false
 
     steps:
@@ -32,7 +32,7 @@ jobs:
           client-id: ${{ secrets.BOT_APP_CLIENT_ID }}
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
 
-      - name: Refuse a label from anyone but a code owner, or a pull request that moved on
+      - name: Refuse a label from anyone but a code owner, a pull request that moved on, or a re-run
         if: ${{ github.event.action == 'labeled' && !github.event.pull_request.draft }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
@@ -45,16 +45,16 @@ jobs:
           TITLE: Labelled operator-approved by @${{ github.event.sender.login }}
         run: bash .github/automerge/approve.sh
 
-      - name: Withdraw the approval again if the label was removed while it was being granted
+      - name: Withdraw the approval again if the label does not approve this state after all
         if: ${{ !cancelled() && github.event.action == 'labeled' && !github.event.pull_request.draft }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          TITLE: Label operator-approved removed while @${{ github.event.sender.login }}'s approval was granted
+          TITLE: The label set by @${{ github.event.sender.login }} does not approve this state
         run: bash .github/automerge/recheck.sh
 
       - name: Withdraw the approval and auto-merge of every commit of the pull request
-        if: ${{ github.event.action == 'unlabeled' || github.event.action == 'edited' }}
+        if: ${{ github.event.action != 'labeled' }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          TITLE: ${{ github.event.action == 'edited' && format('Base changed from {0} by @{1}', github.event.changes.base.ref.from, github.event.sender.login) || format('Label operator-approved removed by @{0}', github.event.sender.login) }}
+          TITLE: ${{ github.event.action == 'edited' && format('Base changed from {0} by @{1}', github.event.changes.base.ref.from, github.event.sender.login) || github.event.action == 'synchronize' && format('New push by @{0} after the approval', github.event.sender.login) || github.event.action == 'closed' && format('Closed by @{0} without a merge', github.event.sender.login) || format('Label operator-approved removed by @{0}', github.event.sender.login) }}
         run: bash .github/automerge/revoke.sh

@@ -58,7 +58,7 @@ grants CORS only to the deployment's own origins. See its
 ## Development
 
 ```sh
-node --test "tests/*.test.mjs"
+node --test "tests/*.test.mjs" ".github/automerge/*.test.mjs"
 ```
 
 Requirements live in [docs/requirements/](docs/requirements/); third-party
