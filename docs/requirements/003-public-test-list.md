@@ -83,7 +83,7 @@ flowchart TD
 
 ### Reporter
 
-- [x] `node --test` in the `test` job runs with the repository's reporter
+- [x] `node --test` in the `unit` job runs with the repository's reporter
   module besides the default reporter and writes one line per test in the
   format of decision 3.
 - [ ] The job uploads the list as an artifact, also when a test fails.
@@ -99,7 +99,7 @@ flowchart TD
   head commit, `curl -s
   https://api.github.com/repos/kevinveenbirkenbach/horizon/commits/<head>/check-runs`
   without a token lists a check run `test-list` with conclusion `neutral`.
-- [x] Its `output.text` holds one line for every test of that run's `test`
+- [x] Its `output.text` holds one line for every test of that run's `unit`
   job: the line count equals the test count `node --test` reports in a
   local run of `refs/pull/<n>/merge`, the commit that run tested, and the
   title counts the same lines.

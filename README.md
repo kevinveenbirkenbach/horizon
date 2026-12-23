@@ -61,5 +61,20 @@ grants CORS only to the deployment's own origins. See its
 node --test "tests/*.test.mjs" ".github/automerge/*.test.mjs"
 ```
 
+The tests in `tests/proxy/` run the tile proxy in the web server of
+Infinito.Nexus against a fake map service. They need Linux with IPv6, Docker,
+the Python packages of `tests/proxy/stand/requirements.txt` and a checkout of
+[infinito-nexus/core](https://github.com/infinito-nexus/core) at the commit
+`ci.yml` names, in which they place two links. That repository has a licence
+of its own, the `LICENSE.md` of the checkout: read it before you use core.
+Horizon contains none of its files. The ports 80, 443, 5399 and 8443 must be
+free.
+
+```sh
+export CORE_DIR=../core RENDER_DIR=/tmp/horizon-rendered
+node tests/proxy/stand/render.mjs
+node --test --test-concurrency=1 "tests/proxy/*.test.mjs"
+```
+
 Requirements live in [docs/requirements/](docs/requirements/); third-party
 terms in [NOTICE.md](NOTICE.md).

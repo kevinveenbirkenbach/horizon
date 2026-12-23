@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Environment:
-#   GH_TOKEN           token that reads the pull request and its issue events
+#   GH_TOKEN           token that reads the pull request, its issue events and its head commit
 #   GITHUB_EVENT_PATH  payload of the pull_request_target labeled event
 #   GITHUB_REPOSITORY  owner/name of this repository
 #   GITHUB_RUN_ATTEMPT 1 on the first run, higher on every re-run
 # Exit codes:
 #   0  this is no re-run, the sender is listed for "*" in the checked-out .github/CODEOWNERS, the latest
-#      operator-approved label event of the pull request is the sender adding it, and the
-#      live pull request is open, against the default branch, labelled and at the event head
+#      operator-approved label event of the pull request is the sender adding it, the
+#      live pull request is open, against the default branch, labelled and at the event head, and
+#      GitHub calls the signature of that head verified and the sender its committer
 #   1  any of these does not hold
 set -euo pipefail
 
@@ -27,3 +28,8 @@ test "$last" = "labeled ${sender}"
 live=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${number}" \
   --jq '[.state, .head.sha, .base.ref, (any(.labels[]; .name == "operator-approved") | tostring)] | join(" ")')
 test "$live" = "open ${head_sha} ${default_branch} true"
+
+signed=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${head_sha}" \
+  --jq '"\(.commit.verification.verified) \(.committer.login)"')
+echo "The label needs a head commit with 'true ${sender}' as verified signature and committer, GitHub says '${signed}'."
+test "$signed" = "true ${sender}"

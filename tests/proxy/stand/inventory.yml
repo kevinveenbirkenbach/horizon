@@ -1,0 +1,12 @@
+---
+all:
+  children:
+    svc-net-tor:
+      hosts:
+        localhost:
+    svc-prx-openresty:
+      hosts:
+        localhost:
+    web-app-cst-horizon:
+      hosts:
+        localhost:

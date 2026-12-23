@@ -13,7 +13,8 @@ upstream, which then learns the area of that tile, not who asked for it.
 The role adds the vhost `horizon.<primary domain>` to the front proxy. It
 answers only `/elevation/{z}/{x}/{y}.png` and `/map/{z}/{x}/{y}.png` up to
 zoom `HORIZON_MAX_ZOOM`, with `x` and `y` written without leading zeros and
-below 2^z; every other path returns 404. Tiles go only to
+below 2^z; every other path returns 404, also one that names a tile with
+encoded characters, double slashes or dot segments. Tiles go only to
 requests whose `Origin` matches `HORIZON_CORS_ORIGIN_PATTERN`, by default the
 primary domain and its subdomains, which also get the CORS grant with
 `Vary: Origin`, so a browser caches each tile per origin; a missing or
@@ -22,10 +23,22 @@ TLS certificate is verified against `HORIZON_UPSTREAM_CA`, and kept in the
 proxy's own cache zone, apart from the front proxy's shared one, as long as
 the upstream's `Cache-Control` and `Expires` allow, 30 days when it sends
 neither (`X-Cache-Status: HIT` on later requests); an expired tile is
-revalidated with a conditional request. Only `GET` and `HEAD` reach a tile
-path. No header or body of the visitor's request is forwarded: upstream
-requests carry only `HORIZON_USER_AGENT`, the proxy's own origin as
-referrer and the cache's conditional headers.
+revalidated with a conditional request. While the upstream fails, refuses or
+limits the proxy, and while the proxy's own fetch limit is reached, an
+expired tile stays in use. Only `GET` and `HEAD` reach a tile
+path. No header, body or query of the visitor's request is forwarded:
+upstream requests carry only `HORIZON_USER_AGENT`, the proxy's own origin as
+referrer and the cache's conditional headers. Of the upstream's answer the
+visitor gets the picture, its type and length, `ETag` and `Last-Modified`,
+so a map service cannot set a cookie or name an address the browser would
+call; a browser keeps a tile for 7 days. Only an answer 200
+with the type `image/png` and without a `Content-Encoding` counts as a tile.
+Of an answer 404 or 429 the visitor gets the status alone. Every other
+answer of the upstream counts as an error, 502 without a text, also a
+redirect, a page with the status 200, and a 304 the proxy did not ask for.
+The role's servers write neither an access log nor an error log, because a
+line there would hold the tile of a visitor's home next to their address or
+the time of their visit; an upstream that fails shows only as 502.
 Clients, an IPv4 address or an IPv6 /64 network each, are limited to
 `HORIZON_RATE` requests per second with a burst of
 `HORIZON_BURST`, above which they get HTTP 429. A tile missing from the
