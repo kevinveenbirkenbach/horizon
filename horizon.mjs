@@ -32,6 +32,24 @@ export const credits = {
   mapUrl: "https://www.openstreetmap.org/copyright",
 };
 
+const BASINS = [
+  {name: "Dead Sea", south: 30.4, west: 35.15, north: 31.9, east: 35.8, lowest: -440},
+  {name: "Jordan Valley", south: 31.9, west: 35.36, north: 33, east: 35.8, lowest: -440},
+  {name: "Death Valley", south: 35.6, west: -117.3, north: 36.8, east: -116.5, lowest: -86},
+  {name: "Salton Trough", south: 32.15, west: -116.4, north: 33.75, east: -115.1, lowest: -72},
+  {name: "Turpan", south: 42.4, west: 88.3, north: 43.1, east: 90, lowest: -154},
+  {name: "Lake Assal", south: 11.56, west: 42.3, north: 11.78, east: 42.5, lowest: -155},
+  {name: "Danakil, south", south: 12.6, west: 40, north: 13.6, east: 41.4, lowest: -125},
+  {name: "Danakil, middle", south: 13.6, west: 40, north: 14.25, east: 41, lowest: -125},
+  {name: "Danakil, north", south: 14.25, west: 40, north: 14.7, east: 40.55, lowest: -125},
+  {name: "Laguna del Carbón", south: -49.75, west: -68.6, north: -49.4, east: -68.1, lowest: -105},
+  {name: "Qattara and Siwa", south: 28.6, west: 25, north: 30.45, east: 29.1, lowest: -133},
+  {name: "Faiyum", south: 29, west: 30.25, north: 29.65, east: 31.1, lowest: -45},
+  {name: "Lake Enriquillo", south: 18.35, west: -72, north: 18.6, east: -71.35, lowest: -46},
+  {name: "Karagiye", south: 43.2, west: 51.45, north: 43.75, east: 51.95, lowest: -132},
+  {name: "Caspian Sea", south: 36.4, west: 46.4, north: 47.6, east: 54.9, lowest: -29},
+];
+
 const RAD = Math.PI / 180;
 
 export function zoomFor(latitude) {
@@ -126,20 +144,52 @@ async function layer(tiles, name, place, zoom, signal) {
   const wanted = tilesAround(place.latitude, place.longitude, zoom);
   const loaded = await Promise.all(wanted.map(({x, y}) => read(name, zoom, x, y, signal)));
   signal?.throwIfAborted();
-  const found = new Map(wanted.map(({x, y}, index) => [`${x}/${y}`, loaded[index]]));
   const count = 2 ** zoom;
-  return (latitude, longitude) => {
-    const at = project(latitude, longitude, zoom);
-    const column = Math.floor(at.x / TILE);
-    const row = Math.floor(at.y / TILE);
-    const tile = found.get(`${((column % count) + count) % count}/${row}`);
+  const found = new Map(wanted.map(({x, y}, index) => [y * count + x, loaded[index]]));
+  const pick = (x, y) => {
+    const column = Math.floor(x / TILE);
+    const row = Math.floor(y / TILE);
+    const tile = found.get(row * count + (((column % count) + count) % count));
     if (!tile) {
       return null;
     }
-    const px = Math.min(tile.width - 1, Math.floor(((at.x - column * TILE) * tile.width) / TILE));
-    const py = Math.min(tile.height - 1, Math.floor(((at.y - row * TILE) * tile.height) / TILE));
+    const px = Math.min(tile.width - 1, Math.floor(((x - column * TILE) * tile.width) / TILE));
+    const py = Math.min(tile.height - 1, Math.floor(((y - row * TILE) * tile.height) / TILE));
     const index = (py * tile.width + px) * 4;
     return tile.data.subarray(index, index + 4);
+  };
+  return {pick, loaded};
+}
+
+function lowestLevel({latitude, longitude}) {
+  const basin = BASINS.find(({south, west, north, east}) => latitude >= south && latitude <= north && longitude >= west && longitude <= east);
+  return basin ? basin.lowest : 0;
+}
+
+function relief({pick, loaded}, zoom, lowest) {
+  if (!loaded.every((tile) => tile?.width > 0)) {
+    throw new Error("horizon: an elevation tile came back empty, so the skyline would have a gap");
+  }
+  const grain = TILE / Math.max(...loaded.map((tile) => tile.width));
+  return (latitude, longitude) => {
+    const at = project(latitude, longitude, zoom);
+    const x = at.x / grain - 0.5;
+    const y = at.y / grain - 0.5;
+    const left = Math.floor(x);
+    const top = Math.floor(y);
+    let sum = 0;
+    let weight = 0;
+    for (let corner = 0; corner < 4; corner += 1) {
+      const column = left + (corner % 2);
+      const row = top + Math.floor(corner / 2);
+      const meters = terrarium(pick((column + 0.5) * grain, (row + 0.5) * grain));
+      if (meters !== null) {
+        const share = (1 - Math.abs(x - column)) * (1 - Math.abs(y - row));
+        sum += Math.max(lowest, meters) * share;
+        weight += share;
+      }
+    }
+    return weight > 0 ? sum / weight : null;
   };
 }
 
@@ -166,14 +216,18 @@ export async function skyline({latitude, longitude, tiles, signal}) {
   if (kept) {
     return kept;
   }
-  const pick = await layer(tiles, "elevation", place, zoomFor(place.latitude), signal);
-  const height = (lat, lon) => {
-    const meters = terrarium(pick(lat, lon));
-    return meters === null ? null : Math.max(0, meters);
-  };
+  const zoom = zoomFor(place.latitude);
+  const height = relief(await layer(tiles, "elevation", place, zoom, signal), zoom, lowestLevel(place));
   const base = height(place.latitude, place.longitude);
-  const eye = (base === null ? 0 : base) + EYE;
-  const profile = Array.from({length: 360}, (_, azimuth) => Math.round(rayAngle(height, place, eye, azimuth) * 100) / 100);
+  const terrain = (lat, lon) => {
+    if (base === null) {
+      return 0;
+    }
+    const meters = height(lat, lon);
+    return meters === null ? base : meters;
+  };
+  const eye = terrain(place.latitude, place.longitude) + EYE;
+  const profile = Array.from({length: 360}, (_, azimuth) => Math.round(rayAngle(terrain, place, eye, azimuth) * 100) / 100);
   if (!skylines.has(tiles)) {
     skylines.set(tiles, new Map());
   }
@@ -186,7 +240,8 @@ export async function ground({latitude, longitude, tiles, size, signal}) {
     throw new RangeError("horizon: `size` must be an integer of at least 2 pixels");
   }
   const place = {latitude, longitude};
-  const pick = await layer(tiles, "map", place, zoomFor(latitude), signal);
+  const zoom = zoomFor(latitude);
+  const {pick} = await layer(tiles, "map", place, zoom, signal);
   const canvas = surface(size, size);
   const paint = canvas.getContext("2d");
   const image = paint.createImageData(size, size);
@@ -201,7 +256,8 @@ export async function ground({latitude, longitude, tiles, size, signal}) {
         continue;
       }
       const spot = destination(latitude, longitude, Math.atan2(east, north) / RAD, distance);
-      const pixel = pick(spot.latitude, spot.longitude);
+      const at = project(spot.latitude, spot.longitude, zoom);
+      const pixel = pick(at.x, at.y);
       if (pixel) {
         image.data.set(pixel, (row * size + column) * 4);
       }
