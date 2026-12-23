@@ -53,5 +53,5 @@ test("an own origin gets exactly itself back, also from the cache", async () => 
     assert.equal(headers["access-control-allow-origin"], origin);
     assert.ok(variesByOrigin(headers));
   }
-  assert.equal(stand.upstream.asked(path.replace("/elevation", "")).length, 1);
+  assert.equal(stand.upstream.asked(path).length, 1);
 });

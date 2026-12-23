@@ -17,6 +17,8 @@ HORIZON_USER_AGENT: "horizon-tile-proxy/0.1 (+https://github.com/kevinveenbirken
 # Param HORIZON_CORS_ORIGIN_PATTERN: PCRE an `Origin` must match to read the
 #   tiles cross-origin; other origins get no Access-Control-Allow-Origin.
 #   The primary domain and its subdomains are the deployment's own pages.
+#   Visitors of an onion page all have the server's own address, so a pattern
+#   that lets one in also puts them into one count of HORIZON_DAY_LIMIT.
 HORIZON_CORS_ORIGIN_PATTERN: "^https://([a-z0-9-]+\\.)*{{ DOMAIN_PRIMARY | regex_escape }}$"
 
 # Param HORIZON_UPSTREAM_CA: CA bundle inside the front proxy container that
@@ -39,8 +41,8 @@ HORIZON_CACHE_KEYS_SIZE: "20m"
 HORIZON_CACHE_MAX_SIZE: "2g"
 
 # Param HORIZON_CACHE_INACTIVE: time after which a tile nobody requested
-#   leaves the tile cache.
-HORIZON_CACHE_INACTIVE: "30d"
+#   leaves the tile cache; seven days are what a browser keeps a tile.
+HORIZON_CACHE_INACTIVE: "7d"
 
 # Param HORIZON_RATE: sustained tile requests per second per client key: an
 #   IPv4 address or an IPv6 /64 network, the unit an end user holds.
@@ -50,6 +52,13 @@ HORIZON_RATE: 10
 # Param HORIZON_BURST: tile requests a client may send at once above the
 #   rate before it gets HTTP 429; two full loads fit.
 HORIZON_BURST: 64
+
+# Param HORIZON_DAY_LIMIT: tile requests, at least 1, that an IPv4 address or
+#   an IPv6 /56 network, the unit a household holds, may send within 24 hours
+#   of its first one before it gets HTTP 429; twenty full loads fit. The proxy
+#   serves the visitors of a page, not a bulk download. Visitors behind one
+#   shared address share the number: raise it where there are many of them.
+HORIZON_DAY_LIMIT: 640
 
 # Param HORIZON_GLOBAL_RATE: sustained upstream fetches per second of all
 #   clients together; only cache misses count, so many addresses cannot

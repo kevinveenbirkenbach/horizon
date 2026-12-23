@@ -6,6 +6,15 @@ map $binary_remote_addr $horizon_client_key
 }
 
 limit_req_zone $horizon_client_key zone={{ HORIZON_RATE_ZONE }}:10m rate={{ HORIZON_RATE }}r/s;
+
+map $horizon_client_key $horizon_day_key
+{
+  default $horizon_client_key;
+  "~(?s)^(?<horizon_v6_site>.{7}).$" $horizon_v6_site;
+}
+
+lua_shared_dict {{ HORIZON_DAY_ZONE }} 10m;
+
 map $host $horizon_fetch_key
 {
   default "upstream";

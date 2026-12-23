@@ -23,7 +23,7 @@ export const startUpstream = async (certificate) => {
   server.listen(UPSTREAM_PORT, "127.0.0.1");
   await once(server, "listening");
   return Object.assign(upstream, {
-    asked: (path) => upstream.requests.filter(({url}) => url.endsWith(path)),
+    asked: (path) => upstream.requests.filter(({url}) => url.endsWith(path.replace(/^\/(elevation|map)/, ""))),
     present: (other) => server.setSecureContext(other),
     stop: () => {
       server.close();

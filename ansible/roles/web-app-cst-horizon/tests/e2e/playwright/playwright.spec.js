@@ -28,14 +28,14 @@ test("the tile proxy answers on its canonical domain and refuses every other pat
 });
 
 for (const layer of ["elevation", "map"]) {
-  test(`a ${layer} tile is served as PNG and answered from the cache the second time`, async ({ page }) => {
+  test(`a ${layer} tile is served as PNG, the same one every time`, async ({ page }) => {
     const headers = { Origin: `https://www.${primaryDomain}` };
     const first = await page.request.get(`${horizonBaseUrl}/${layer}/${TILE}`, { headers });
     expect(first.status()).toBe(200);
     expect(first.headers()["content-type"]).toContain("image/png");
     const second = await page.request.get(`${horizonBaseUrl}/${layer}/${TILE}`, { headers });
     expect(second.status()).toBe(200);
-    expect(second.headers()["x-cache-status"], "the second request is a cache hit").toBe("HIT");
+    expect(await second.body()).toEqual(await first.body());
     expect(second.headers()["set-cookie"], "the proxy passes no upstream cookie").toBeUndefined();
   });
 }

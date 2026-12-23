@@ -33,7 +33,8 @@ landscape around a visitor without telling a third party where they are.
 4. **Role**: `web-app-cst-horizon` runs an nginx cache in front of the
    upstreams under `/elevation/` and `/map/`, keeps tiles as long as the
    upstream's caching headers allow and revalidates expired ones (30 days
-   when the upstream sends none), sends an identifying User-Agent,
+   when the upstream sends none; amended by 004, decision 11: a tile nobody
+   asks for leaves after 7 days), sends an identifying User-Agent,
    rate-limits per client and answers with CORS for the configured origins
    only. Upstreams default to the AWS Open Data Terrain Tiles (no key, no
    usage cap) and the OpenStreetMap standard tiles, whose usage policy a
@@ -85,8 +86,8 @@ flowchart TD
 
 ### Role
 
-- [ ] A second request for the same tile is answered from the cache
-  (`X-Cache-Status: HIT`).
+- [x] A second request for the same tile is answered from the cache: the
+  upstream sees one request (amended by 004, decision 11).
 - [ ] A request from an origin outside the configured list gets no
   `Access-Control-Allow-Origin` header.
 - [x] Upstream requests carry the configured User-Agent.
