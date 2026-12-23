@@ -8,6 +8,7 @@ const ROLE = resolve(HERE, "../../../ansible/roles/web-app-cst-horizon");
 
 const variables = (out) => ({
   out,
+  ansible_python_interpreter: "{{ ansible_playbook_python }}",
   DOMAIN_PRIMARY: PRIMARY,
   NETWORK_PUBLIC_DNS_RESOLVERS: [`127.0.0.1:${NAMES_PORT}`],
   HORIZON_ELEVATION_UPSTREAM: `https://${ELEVATION}:${UPSTREAM_PORT}/tiles/terrarium`,
