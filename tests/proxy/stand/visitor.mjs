@@ -1,5 +1,5 @@
 import {request} from "node:https";
-import {MAX_COLUMN, TILE_ZOOM} from "./settings.mjs";
+import {FRONT_PORTS, MAX_COLUMN, TILE_ZOOM} from "./settings.mjs";
 
 const counted = () => {
   let number = 0;
@@ -23,7 +23,7 @@ export const newTile = (layer) => {
 
 export const visit = (front, from, {body, headers, ...asked}) =>
   new Promise((resolve, reject) => {
-    const connection = {host: "127.0.0.1", port: 443, servername: front.host, ca: front.ca, localAddress: from, agent: false};
+    const connection = {host: from.includes(":") ? "::1" : "127.0.0.1", port: FRONT_PORTS[443], servername: front.host, ca: front.ca, localAddress: from, agent: false};
     const sent = request({...connection, ...asked, headers: {Host: front.host, ...headers}}, (response) => {
       const chunks = [];
       response.on("data", (chunk) => chunks.push(chunk));

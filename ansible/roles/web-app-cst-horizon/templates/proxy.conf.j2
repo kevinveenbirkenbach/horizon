@@ -15,7 +15,6 @@ server
   access_log off;
   error_log /dev/null crit;
   add_header Vary Origin always;
-  add_header X-Cache-Status $upstream_cache_status always;
   limit_req_status 429;
 
 {% if lookup('prometheus_integration_active', application_id) %}
@@ -51,6 +50,13 @@ server
     if ($horizon_cors_origin = "")
     {
       return 403;
+    }
+    access_by_lua_block
+    {
+      local day = require("resty.limit.count").new("{{ HORIZON_DAY_ZONE }}", {{ HORIZON_DAY_LIMIT }}, 86400)
+      if not day:incoming(ngx.var.horizon_day_key, true) then
+        return ngx.exit(ngx.HTTP_TOO_MANY_REQUESTS)
+      end
     }
     proxy_pass http://unix:{{ HORIZON_FETCH_SOCKET }}:/{{ layer.name }}/$horizon_z/$horizon_x/$horizon_y.png;
     proxy_pass_request_headers off;

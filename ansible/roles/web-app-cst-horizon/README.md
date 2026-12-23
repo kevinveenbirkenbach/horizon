@@ -22,10 +22,10 @@ foreign `Origin` gets 403. Each tile is fetched from its upstream, whose
 TLS certificate is verified against `HORIZON_UPSTREAM_CA`, and kept in the
 proxy's own cache zone, apart from the front proxy's shared one, as long as
 the upstream's `Cache-Control` and `Expires` allow, 30 days when it sends
-neither (`X-Cache-Status: HIT` on later requests); an expired tile is
-revalidated with a conditional request. While the upstream fails, refuses or
-limits the proxy, and while the proxy's own fetch limit is reached, an
-expired tile stays in use. Only `GET` and `HEAD` reach a tile
+neither, but no longer than `HORIZON_CACHE_INACTIVE` after its last request;
+an expired tile is revalidated with a conditional request. While the upstream
+fails, refuses or limits the proxy, and while the proxy's own fetch limit is
+reached, an expired tile stays in use. Only `GET` and `HEAD` reach a tile
 path. No header, body or query of the visitor's request is forwarded:
 upstream requests carry only `HORIZON_USER_AGENT`, the proxy's own origin as
 referrer and the cache's conditional headers. Of the upstream's answer the
@@ -41,7 +41,13 @@ line there would hold the tile of a visitor's home next to their address or
 the time of their visit; an upstream that fails shows only as 502.
 Clients, an IPv4 address or an IPv6 /64 network each, are limited to
 `HORIZON_RATE` requests per second with a burst of
-`HORIZON_BURST`, above which they get HTTP 429. A tile missing from the
+`HORIZON_BURST`; an IPv4 address or an IPv6 /56 network, the unit a
+household holds, may ask for `HORIZON_DAY_LIMIT` tiles within 24 hours of its
+first request. Above either the answer is HTTP 429. For the day limit the
+proxy keeps that address or network and a number in memory, not on disk, for
+at least 24 hours, and then until later requests clear it away, which can take
+another day or, on a quiet proxy, longer; a privacy notice should name this.
+A tile missing from the
 cache is fetched through an internal server on the Unix socket
 `HORIZON_FETCH_SOCKET`, which limits the upstream fetches of all clients
 together to `HORIZON_GLOBAL_RATE` per second with a burst of
@@ -61,9 +67,10 @@ and 15 seconds to answer.
 | `HORIZON_MAX_ZOOM` | 11, the library's highest zoom |
 | `HORIZON_CACHE_KEYS_SIZE` | 20m of key index |
 | `HORIZON_CACHE_MAX_SIZE` | 2g on disk |
-| `HORIZON_CACHE_INACTIVE` | 30 days |
+| `HORIZON_CACHE_INACTIVE` | 7 days |
 | `HORIZON_RATE` | 10 requests per second |
 | `HORIZON_BURST` | 64 requests |
+| `HORIZON_DAY_LIMIT` | 640 requests in 24 hours per household |
 | `HORIZON_GLOBAL_RATE` | 50 upstream fetches per second |
 | `HORIZON_GLOBAL_BURST` | 200 upstream fetches |
 
