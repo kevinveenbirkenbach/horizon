@@ -38,6 +38,15 @@ export function colourTiles(seen) {
   };
 }
 
+export function pngHead(width, height, first) {
+  const head = new DataView(new ArrayBuffer(33));
+  [0x89504e47, 0x0d0a1a0a, 13].forEach((value, index) => head.setUint32(index * 4, value));
+  [...first].forEach((letter, index) => head.setUint8(12 + index, letter.charCodeAt(0)));
+  head.setUint32(16, width);
+  head.setUint32(20, height);
+  return new Blob([head.buffer]);
+}
+
 export class FakeCanvas {
   image = null;
 

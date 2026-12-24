@@ -7,6 +7,8 @@ export const TILE = 256;
 export const MIN_TILE_METERS = 16700;
 export const MAX_ZOOM = 11;
 export const MAX_TILE_PIXELS = 1024;
+const PNG = 0x89504e470d0a1a0an;
+const IHDR = 0x49484452;
 export const CIRCUMFERENCE = 40075016.686;
 const ELEVATION_NOTICES = [
   "ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691, and 1542736",
@@ -108,6 +110,12 @@ export function rounded(latitude, longitude) {
   return {latitude: Math.round(latitude * 100) / 100, longitude: Math.round(longitude * 100) / 100};
 }
 
+async function smallPicture(file) {
+  const head = new DataView(await file.slice(0, 24).arrayBuffer());
+  const png = head.byteLength === 24 && head.getBigUint64(0) === PNG && head.getUint32(12) === IHDR;
+  return png && Math.max(head.getUint32(16), head.getUint32(20)) <= MAX_TILE_PIXELS;
+}
+
 function fetcher(base) {
   const root = base.replace(/\/+$/, "");
   return async (layer, zoom, x, y, signal) => {
@@ -115,10 +123,11 @@ function fetcher(base) {
     if (!response.ok) {
       throw new Error(`horizon: ${layer} tile ${zoom}/${x}/${y} answered HTTP ${response.status}`);
     }
-    const bitmap = await createImageBitmap(await response.blob(), {colorSpaceConversion: "none", premultiplyAlpha: "none"});
-    if (Math.max(bitmap.width, bitmap.height) > MAX_TILE_PIXELS) {
-      throw new Error(`horizon: ${layer} tile ${zoom}/${x}/${y} is larger than ${MAX_TILE_PIXELS} pixels`);
+    const file = await response.blob();
+    if (!await smallPicture(file)) {
+      throw new Error(`horizon: ${layer} tile ${zoom}/${x}/${y} is no PNG of at most ${MAX_TILE_PIXELS} pixels a side`);
     }
+    const bitmap = await createImageBitmap(file, {colorSpaceConversion: "none", premultiplyAlpha: "none"});
     const paint = surface(bitmap.width, bitmap.height).getContext("2d", {willReadFrequently: true});
     paint.drawImage(bitmap, 0, 0);
     return paint.getImageData(0, 0, bitmap.width, bitmap.height);
@@ -144,8 +153,8 @@ function surface(width, height) {
 
 async function layer(tiles, name, place, zoom, signal) {
   signal?.throwIfAborted();
-  if (!(Math.abs(place.latitude) <= 90 && Math.abs(place.longitude) <= 360)) {
-    throw new RangeError("horizon: `latitude` must lie within 90 and `longitude` within 360 degrees of 0");
+  if (![place.latitude, place.longitude].every(Number.isFinite) || Math.abs(place.latitude) > 90 || Math.abs(place.longitude) > 360) {
+    throw new RangeError("horizon: `latitude` must be a number within 90 and `longitude` one within 360 degrees of 0");
   }
   const read = reader(tiles);
   const wanted = tilesAround(place.latitude, place.longitude, zoom);

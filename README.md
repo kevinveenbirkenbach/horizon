@@ -23,9 +23,10 @@ place never reaches a third party.
   page's lifetime; nothing is stored on the visitor's device.
 - `ground({latitude, longitude, tiles, size, signal})`: resolves to a square
   `OffscreenCanvas` of `size` pixels, a canvas element where the browser has
-  none (draw either with `drawImage` or read it with `getImageData`) with the map in an azimuthal equidistant layout,
-  north up, the place at the centre and the 25 km skyline radius at the
-  edge; outside that circle it stays transparent.
+  none (draw either with `drawImage` or read it with `getImageData`) with the
+  map in an azimuthal equidistant layout, north up, the place at the centre
+  and the 25 km skyline radius at the edge; outside that circle it stays
+  transparent.
 - `credits`: the attribution texts and links a page must show while it draws
   the tiles. `author` names horizon's author, `elevationHead` heads the
   elevation credit and `elevationNotices` lists its source notices, one
@@ -42,7 +43,9 @@ pixels, which tests and offline pages use. Both calls load at most 4 by 4
 tiles at the highest zoom whose tile is at least 16.7 km wide at the place,
 and reject with an `AbortError` once `signal` aborts. They reject a place
 beyond 90 degrees of latitude or 360 degrees of longitude with a
-`RangeError`, and a tile of a tile service wider or higher than 1024 pixels.
+`RangeError`; `ground` also one that comes as text instead of numbers. From
+a tile service they take only PNG files of at most 1024 pixels a side, and
+refuse any other file before the browser unpacks it.
 
 ```js
 import {credits, ground, skyline} from "https://cdn.example.org/horizon.mjs";
