@@ -93,7 +93,9 @@ server
   header_filter_by_lua_block
   {
     local status, headers = ngx.status, ngx.header
-    local tile = status == ngx.HTTP_OK and headers["content-type"] == "image/png" and not headers["content-encoding"]
+    local length = tonumber(headers["content-length"])
+    local fits = length and length <= {{ HORIZON_TILE_MAX_BYTES }}
+    local tile = status == ngx.HTTP_OK and headers["content-type"] == "image/png" and not headers["content-encoding"] and fits
     local asked = ngx.var.http_if_none_match or ngx.var.http_if_modified_since
     local passed = {}
     if tile or status == ngx.HTTP_NOT_MODIFIED and asked then

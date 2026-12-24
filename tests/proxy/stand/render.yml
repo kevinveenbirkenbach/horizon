@@ -8,18 +8,16 @@
     - roles/web-app-cst-horizon/vars/main.yml
     - roles/sys-front-inj-all/vars/main.yml
   vars:
-    global: "{{ lookup('nginx', 'directories.configuration.global') }}"
+    global_folder: "{{ lookup('nginx', 'directories.configuration.global') }}"
     vhosts: "{{ lookup('network_siblings', lookup('domain', application_id)) }}"
     files:
       - src: roles/sys-svc-webserver-core/templates/nginx.conf.j2
         dest: "{{ lookup('nginx', 'files.configuration') }}"
       - src: roles/sys-svc-webserver-core/templates/default_server.conf.j2
-        dest: "{{ global }}default_server.conf"
+        dest: "{{ global_folder }}default_server.conf"
       - src: roles/web-app-cst-horizon/templates/zones.conf.j2
-        dest: "{{ global }}horizon-{{ application_id }}.conf"
+        dest: "{{ global_folder }}horizon-{{ application_id }}.conf"
   tasks:
-    - name: Read the applications once for every task
-      applications_carrier: {}
     - name: Create the folders of the server files
       ansible.builtin.file:
         path: "{{ out }}{{ item }}"
@@ -46,6 +44,8 @@
         loop_var: vhost
     - name: Name the image core runs
       ansible.builtin.copy:
-        content: "{{ lookup('config', 'svc-prx-openresty', 'services.openresty.image') }}:{{ lookup('config', 'svc-prx-openresty', 'services.openresty.version') }}"
+        content: >-
+          {{ lookup('config', 'svc-prx-openresty', 'services.openresty.image') }}:{{
+          lookup('config', 'svc-prx-openresty', 'services.openresty.version') }}
         dest: "{{ out }}/image"
         mode: "0644"

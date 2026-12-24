@@ -32,7 +32,8 @@ referrer and the cache's conditional headers. Of the upstream's answer the
 visitor gets the picture, its type and length, `ETag` and `Last-Modified`,
 so a map service cannot set a cookie or name an address the browser would
 call; a browser keeps a tile for 7 days. Only an answer 200
-with the type `image/png` and without a `Content-Encoding` counts as a tile.
+with the type `image/png`, without a `Content-Encoding` and with a
+`Content-Length` of at most `HORIZON_TILE_MAX_BYTES` counts as a tile.
 Of an answer 404 or 429 the visitor gets the status alone. Every other
 answer of the upstream counts as an error, 502 without a text, also a
 redirect, a page with the status 200, and a 304 the proxy did not ask for.
@@ -65,6 +66,7 @@ and 15 seconds to answer.
 | `HORIZON_CORS_ORIGIN_PATTERN` | `https://` plus the primary domain or one of its subdomains |
 | `HORIZON_UPSTREAM_CA` | the front proxy image's public CA bundle |
 | `HORIZON_MAX_ZOOM` | 11, the library's highest zoom |
+| `HORIZON_TILE_MAX_BYTES` | 2 MiB per tile |
 | `HORIZON_CACHE_KEYS_SIZE` | 20m of key index |
 | `HORIZON_CACHE_MAX_SIZE` | 2g on disk |
 | `HORIZON_CACHE_INACTIVE` | 7 days |

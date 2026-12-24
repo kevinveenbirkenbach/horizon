@@ -40,7 +40,9 @@ normally the `web-app-cst-horizon` proxy below. It may also be a function
 `(layer, zoom, x, y, signal)` resolving to `{width, height, data}` RGBA
 pixels, which tests and offline pages use. Both calls load at most 4 by 4
 tiles at the highest zoom whose tile is at least 16.7 km wide at the place,
-and reject with an `AbortError` once `signal` aborts.
+and reject with an `AbortError` once `signal` aborts. They reject a place
+beyond 90 degrees of latitude or 360 degrees of longitude with a
+`RangeError`, and a tile of a tile service wider or higher than 1024 pixels.
 
 ```js
 import {credits, ground, skyline} from "https://cdn.example.org/horizon.mjs";

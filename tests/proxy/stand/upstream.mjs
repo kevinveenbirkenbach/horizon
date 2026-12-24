@@ -10,8 +10,18 @@ export const failure = (status) => ({status, headers: {"Content-Type": "text/htm
 
 export const hangUp = {status: 0};
 
-const respond = ({status, headers, body}, response) =>
-  status ? response.writeHead(status, headers).end(body) : response.destroy();
+const respond = ({status, headers, body}, response) => {
+  if (!status) {
+    response.destroy();
+    return;
+  }
+  response.statusCode = status;
+  response.setHeaders(new Map(Object.entries(headers)));
+  if (body && !response.hasHeader("Transfer-Encoding")) {
+    response.setHeader("Content-Length", Buffer.byteLength(body));
+  }
+  response.end(body);
+};
 
 export const startUpstream = async (certificate) => {
   const upstream = {requests: [], answer: () => tileWith({})};

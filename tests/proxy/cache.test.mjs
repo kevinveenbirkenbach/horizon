@@ -7,10 +7,14 @@ import {newTile, reader} from "./stand/visitor.mjs";
 const SHORT = {"Cache-Control": "max-age=1"};
 const LONG = {"Cache-Control": "max-age=3600"};
 
+const MAX_BYTES = 2 ** 21;
+
 const NOT_A_TILE = {
   "an error": failure(503),
   "a page with status 200": failure(200),
   "a tile with a Content-Encoding": tileWith({"Content-Encoding": "gzip"}),
+  "a tile without a Content-Length": tileWith({"Transfer-Encoding": "chunked"}),
+  "a tile above the size limit": {...tileWith({}), body: Buffer.alloc(MAX_BYTES + 1)},
   "a 304 nobody asked for": failure(304),
 };
 
@@ -110,6 +114,11 @@ for (const status of [200, 404]) {
     });
   }
 }
+
+test("a tile of exactly the size limit is served", async () => {
+  const largest = await once(newTile("map"), {...tileWith({}), body: Buffer.alloc(MAX_BYTES)});
+  assert.deepEqual([largest.status, largest.body.length], [200, MAX_BYTES]);
+});
 
 test("an upstream cannot put a tile of its choice in place of the one asked for", async () => {
   const [path, other] = [newTile("map"), newTile("elevation")];

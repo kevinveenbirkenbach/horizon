@@ -6,6 +6,7 @@ export const STEP = 100;
 export const TILE = 256;
 export const MIN_TILE_METERS = 16700;
 export const MAX_ZOOM = 11;
+export const MAX_TILE_PIXELS = 1024;
 export const CIRCUMFERENCE = 40075016.686;
 const ELEVATION_NOTICES = [
   "ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691, and 1542736",
@@ -115,6 +116,9 @@ function fetcher(base) {
       throw new Error(`horizon: ${layer} tile ${zoom}/${x}/${y} answered HTTP ${response.status}`);
     }
     const bitmap = await createImageBitmap(await response.blob(), {colorSpaceConversion: "none", premultiplyAlpha: "none"});
+    if (Math.max(bitmap.width, bitmap.height) > MAX_TILE_PIXELS) {
+      throw new Error(`horizon: ${layer} tile ${zoom}/${x}/${y} is larger than ${MAX_TILE_PIXELS} pixels`);
+    }
     const paint = surface(bitmap.width, bitmap.height).getContext("2d", {willReadFrequently: true});
     paint.drawImage(bitmap, 0, 0);
     return paint.getImageData(0, 0, bitmap.width, bitmap.height);
@@ -140,6 +144,9 @@ function surface(width, height) {
 
 async function layer(tiles, name, place, zoom, signal) {
   signal?.throwIfAborted();
+  if (!(Math.abs(place.latitude) <= 90 && Math.abs(place.longitude) <= 360)) {
+    throw new RangeError("horizon: `latitude` must lie within 90 and `longitude` within 360 degrees of 0");
+  }
   const read = reader(tiles);
   const wanted = tilesAround(place.latitude, place.longitude, zoom);
   const loaded = await Promise.all(wanted.map(({x, y}) => read(name, zoom, x, y, signal)));
@@ -162,7 +169,8 @@ async function layer(tiles, name, place, zoom, signal) {
 }
 
 function lowestLevel({latitude, longitude}) {
-  const basin = BASINS.find(({south, west, north, east}) => latitude >= south && latitude <= north && longitude >= west && longitude <= east);
+  const turned = longitude - 360 * Math.round(longitude / 360);
+  const basin = BASINS.find(({south, west, north, east}) => latitude >= south && latitude <= north && turned >= west && turned <= east);
   return basin ? basin.lowest : 0;
 }
 
