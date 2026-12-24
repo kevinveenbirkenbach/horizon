@@ -151,25 +151,25 @@ flowchart TD
 
 ### Tile proxy
 
-- [ ] A request with Cookie, Authorization, Accept-Language, Origin and
+- [x] A request with Cookie, Authorization, Accept-Language, Origin and
   Sec-Fetch-Site headers for an uncached tile reaches the upstream (or a
   recording stand-in) with none of them; it carries only the fixed
   User-Agent, the proxy's `Referer` and `Host`.
-- [ ] A conditional request for an expired cached tile still reaches the
+- [x] A conditional request for an expired cached tile still reaches the
   upstream with `If-None-Match` or `If-Modified-Since`.
-- [ ] `POST`, `PUT`, `DELETE` and `PATCH` to a tile path answer 403 and
+- [x] `POST`, `PUT`, `DELETE` and `PATCH` to a tile path answer 403 and
   never reach the upstream; `GET` and `HEAD` answer as before.
-- [ ] Two IPv6 addresses of one /64 count against one rate bucket and two
+- [x] Two IPv6 addresses of one /64 count against one rate bucket and two
   addresses of different /64 networks against two; two IPv4 addresses
   count against two buckets.
 - [ ] IPv4 clients that reach the listener as IPv4-mapped IPv6 addresses
   count per IPv4 address.
 - [ ] A client that got `HORIZON_DAY_LIMIT` tiles gets 429 for the next one,
   also for a cached one, while another client gets a whole view.
-- [ ] Two IPv6 addresses of one /56 share the tiles of a day, two addresses
+- [x] Two IPv6 addresses of one /56 share the tiles of a day, two addresses
   of different /56 networks do not.
 - [ ] No answer to a visitor holds the header `X-Cache-Status`.
-- [ ] A tile without a `Content-Length` or above `HORIZON_TILE_MAX_BYTES`
+- [x] A tile without a `Content-Length` or above `HORIZON_TILE_MAX_BYTES`
   answers 502 and is not stored; an expired tile stays in use meanwhile.
 - [ ] `nginx -t` accepts the rendered `zones.conf.j2` and
   `proxy.conf.j2`.
@@ -223,9 +223,9 @@ flowchart TD
   `operator-approved` against a stand-in for `gh`: who may approve, what is
   approved, and what a removal withdraws. It does not read the conditions
   of the workflow, so the criteria on its events stay open.
-  In `tests/edges.test.mjs`: [ ] `a place outside the globe is refused
-  before any tile is asked for`, [ ] `a tile of more than 1024 pixels is
-  refused before the browser unpacks it` and [ ] `a basin west of Greenwich
+  In `tests/edges.test.mjs`: [x] `a place outside the globe is refused
+  before any tile is asked for`, [x] `a tile of more than 1024 pixels is
+  refused before the browser unpacks it` and [x] `a basin west of Greenwich
   counts as one for a longitude counted from 0 to 360`.
 - Integration: [ ] the job `proxy` of `ci.yml` renders the templates with
   the core repository's own includes, starts its openresty image with them

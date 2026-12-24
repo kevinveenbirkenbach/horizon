@@ -8,6 +8,7 @@ export const MAP = "map.upstream.test";
 export const TILE_ZOOM = 11;
 export const MAX_COLUMN = 2 ** TILE_ZOOM - 1;
 export const DAY_LIMIT = 100;
+export const VIEW = 32;
 export const NAMES_PORT = 5399;
 export const UPSTREAM_PORT = 8443;
 export const FRONT_PORTS = {80: 18080, 443: 18443};

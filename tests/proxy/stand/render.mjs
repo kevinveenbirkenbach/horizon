@@ -1,6 +1,7 @@
 import {spawnSync} from "node:child_process";
-import {existsSync, readFileSync, readdirSync, readlinkSync, symlinkSync, writeFileSync} from "node:fs";
+import {existsSync, readFileSync, readlinkSync, symlinkSync} from "node:fs";
 import {delimiter, join, resolve} from "node:path";
+import {rewrite} from "./rewrite.mjs";
 import {AUTHORITY, DAY_LIMIT, ELEVATION, FRONT_PORTS, IMAGE, MAP, NAMES_PORT, ONION, PRIMARY, UPSTREAM_PORT, USER_AGENT, renderFolder, required} from "./settings.mjs";
 
 const HERE = import.meta.dirname;
@@ -31,12 +32,8 @@ const link = (target, path) => {
 };
 
 // Exception: another program held 443 on one of GitHub's machines, and core names both ports in its templates.
-const moveFromTakenPorts = (folder) => {
-  for (const entry of readdirSync(folder, {recursive: true, withFileTypes: true}).filter((found) => found.isFile())) {
-    const path = join(entry.parentPath, entry.name);
-    writeFileSync(path, readFileSync(path, "utf8").replace(/^(\s*listen (?:\[::\]:)?)(80|443)\b/gm, (_, start, port) => start + FRONT_PORTS[port]));
-  }
-};
+const moveFromTakenPorts = (folder) =>
+  rewrite(folder, (text) => text.replace(/^(\s*listen (?:\[::\]:)?)(80|443)\b/gm, (_, start, port) => start + FRONT_PORTS[port]));
 
 const render = (core, out) => {
   link(ROLE, join(core, "roles/web-app-cst-horizon"));
