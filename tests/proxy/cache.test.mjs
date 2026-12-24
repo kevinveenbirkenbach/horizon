@@ -1,6 +1,7 @@
 import {after, before, test} from "node:test";
 import assert from "node:assert/strict";
-import {startStand, until} from "./stand/stand.mjs";
+import {posix} from "node:path";
+import {docker, startStand, until} from "./stand/stand.mjs";
 import {TILE, failure, hangUp, tileWith} from "./stand/upstream.mjs";
 import {newTile, reader} from "./stand/visitor.mjs";
 
@@ -53,6 +54,28 @@ for (const layer of ["elevation", "map"]) {
     assert.equal(fetches(path), 1);
   });
 }
+
+const changedFiles = () => docker("diff", stand.container).trim().split("\n").map((line) => line.slice(2));
+
+const cacheFolders = () => {
+  const settings = docker("exec", stand.container, "openresty", "-T");
+  return Object.fromEntries(Array.from(settings.matchAll(/proxy_cache_path (\S+) .*keys_zone=(\w+):/g), ([, folder, zone]) => [zone, folder]));
+};
+
+const within = (folder) => (file) => !posix.relative(folder, file).startsWith("..");
+
+test("a tile lies in the folder of the zone horizon_cache and in no other place", async () => {
+  const {horizon_cache: own, cache: shared} = cacheFolders();
+  const before = new Set(changedFiles());
+  const path = newTile("map");
+  await stand.tile(path, reader());
+  await stand.tile(path, reader());
+  assert.equal(fetches(path), 1);
+  const added = changedFiles().filter((file) => !before.has(file));
+  assert.ok(added.length > 0);
+  assert.deepEqual(added.filter((file) => !within(own)(file)), []);
+  assert.ok(!added.some(within(shared)));
+});
 
 test("an expired tile is revalidated with a conditional request", async () => {
   const path = newTile("elevation");

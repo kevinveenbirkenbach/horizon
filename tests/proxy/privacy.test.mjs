@@ -103,3 +103,26 @@ test("no log names a tile, whatever the answer is", async () => {
   }, "the log line of a request for another host");
   assert.deepEqual(lines.filter((line) => TILE_PATH.test(line)), []);
 });
+
+test("neither an old tile nor a refusal nor a failure carries the header X-Cache-Status", async () => {
+  const [path, failed] = [newTile("map"), newTile("map")];
+  const from = newVisitor();
+  stand.upstream.answer = () => tileWith({"Cache-Control": "max-age=1"});
+  await stand.tile(path, reader());
+  stand.upstream.answer = () => hangUp;
+  const old = await until(async () => {
+    const answer = await stand.tile(path, reader());
+    return stand.upstream.asked(path).length > 1 && answer;
+  }, "the end of the short life of the tile");
+  const answers = [
+    old,
+    await stand.tile(failed, reader()),
+    await stand.tile(path, {...reader(), method: "POST"}),
+    await stand.get(path, reader()),
+    await stand.get("/", reader()),
+    await stand.get("/", {...reader(), Host: "localhost"}),
+    ...(await Promise.all(Array.from({length: 100}, () => stand.tile(path, {...reader(), from})))),
+  ];
+  assert.deepEqual(new Set(answers.map(({status}) => status)), new Set([200, 502, 403, 404, 421, 429]));
+  assert.deepEqual(answers.filter(({headers}) => "x-cache-status" in headers).map(({status}) => status), []);
+});

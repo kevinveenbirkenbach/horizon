@@ -88,7 +88,7 @@ flowchart TD
 
 - [x] A second request for the same tile is answered from the cache: the
   upstream sees one request (amended by 004, decision 11).
-- [ ] A request from an origin outside the configured list gets no
+- [x] A request from an origin outside the configured list gets no
   `Access-Control-Allow-Origin` header.
 - [x] Upstream requests carry the configured User-Agent.
 

@@ -1,10 +1,11 @@
 import {execFileSync, spawnSync} from "node:child_process";
-import {mkdtempSync, rmSync} from "node:fs";
+import {cpSync, mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
 import {createCertificates} from "./certificates.mjs";
 import {startNames} from "./names.mjs";
-import {AUTHORITY, ELEVATION, HOST, IMAGE, MAP, PAGE, renderFolder} from "./settings.mjs";
+import {rewrite} from "./rewrite.mjs";
+import {AUTHORITY, ELEVATION, FRONT_PORTS, HOST, IMAGE, MAP, PAGE, renderFolder} from "./settings.mjs";
 import {startUpstream} from "./upstream.mjs";
 import {reader, visit} from "./visitor.mjs";
 
@@ -48,9 +49,9 @@ const mounts = (rendered, certificates) =>
     [join(certificates, "authority.crt"), AUTHORITY],
   ].flatMap(([source, target]) => ["-v", `${source}:${target}:ro`]);
 
-const startContainer = (folder) => {
+const startContainer = (folder, rendered) => {
   docker("rm", "-f", CONTAINER);
-  const files = mounts(resolve(renderFolder()), folder);
+  const files = mounts(rendered, folder);
   docker("run", "-d", "--name", CONTAINER, "--network", "host", ...files, IMAGE, "openresty", "-g", "daemon off;");
 };
 
@@ -61,7 +62,16 @@ const serving = async (get) => {
   });
 };
 
-export const startStand = async () => {
+const withDualStack = (folder) => {
+  const copy = join(folder, "rendered");
+  const plain = new RegExp(`^\\s*listen ${FRONT_PORTS[443]}\\b.*\\n`, "gm");
+  const standard = new RegExp(`listen \\[::\\]:${FRONT_PORTS[443]}\\b.* default_server`);
+  cpSync(renderFolder(), copy, {recursive: true});
+  rewrite(copy, (text) => text.replace(plain, "").replace(standard, "$& ipv6only=off"));
+  return copy;
+};
+
+export const startStand = async ({dualStack = false} = {}) => {
   const folder = mkdtempSync(join(tmpdir(), "horizon-proxy-"));
   const stops = [() => rmSync(folder, {recursive: true})];
   const stop = () => stops.reverse().forEach((end) => end());
@@ -71,7 +81,7 @@ export const startStand = async () => {
     stops.push(names.stop);
     const upstream = await startUpstream(certificates.service);
     stops.push(upstream.stop, () => docker("rm", "-f", CONTAINER));
-    startContainer(folder);
+    startContainer(folder, dualStack ? withDualStack(folder) : resolve(renderFolder()));
     const front = {host: HOST, ca: certificates.authority.cert};
     const get = (path, {from, method, body, ...headers}) => visit(front, from, {path, method, body, headers});
     await serving(get);

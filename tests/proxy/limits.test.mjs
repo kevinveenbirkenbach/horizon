@@ -1,13 +1,12 @@
 import {after, before, test} from "node:test";
 import assert from "node:assert/strict";
-import {DAY_LIMIT} from "./stand/settings.mjs";
+import {DAY_LIMIT, VIEW} from "./stand/settings.mjs";
 import {startStand, until} from "./stand/stand.mjs";
 import {tileWith} from "./stand/upstream.mjs";
 import {newTile, newVisitor, reader} from "./stand/visitor.mjs";
 
 const CLIENT_BURST = 64;
 const CROWD = 100;
-const VIEW = 32;
 const AFTER_SHORT_LIFE = 2100;
 
 let stand;
@@ -30,7 +29,7 @@ test("a visitor above the burst gets 429 while another one still gets tiles", as
   assert.equal((await stand.tile(path, reader())).status, 200);
 });
 
-test("a visitor gets a day's number of tiles and then 429, while another one gets a whole view", async () => {
+test("a visitor gets a day's number of tiles and then 429 for a cached and a new one, while another one gets a whole view", async () => {
   const path = newTile("elevation");
   await stand.tile(path, reader());
   const walker = {...reader(), from: newVisitor()};
@@ -39,7 +38,9 @@ test("a visitor gets a day's number of tiles and then 429, while another one get
     served += (await stand.tile(path, walker)).status === 200;
     return served === DAY_LIMIT;
   }, "the last tile of the day");
-  assert.equal((await stand.tile(path, walker)).status, 429);
+  const unseen = newTile("elevation");
+  assert.deepEqual([(await stand.tile(path, walker)).status, (await stand.tile(unseen, walker)).status], [429, 429]);
+  assert.equal(stand.upstream.asked(unseen).length, 0);
   const other = {...reader(), from: newVisitor()};
   assert.deepEqual(statuses(await together(VIEW, () => stand.tile(path, other))), new Set([200]));
 });
