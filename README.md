@@ -11,8 +11,14 @@ place never reaches a third party.
 - `skyline({latitude, longitude, tiles, signal})`: resolves to 360 elevation
   angles in degrees, one per azimuth degree clockwise from north. Rays run
   every 100 m out to 25 km over Terrarium elevation tiles, with Earth
-  curvature, 0.13 refraction and the eye 2 m above the ground; water depths
-  below sea level count as sea level. Results are
+  curvature, 0.13 refraction and the eye 2 m above the ground. Heights
+  between two pixels are interpolated; a pixel is 65 to 130 m wide, so a
+  slope close by can be a few degrees off, a narrow gorge more than 10, and a
+  sharp summit comes out lower than it is. Depths below sea level count as
+  sea level, except in the dry basins the library knows, from the Dead Sea to
+  Death Valley. Beyond 85.05 degrees north or south, where no tile exists, the
+  ground counts as flat. A missing elevation tile rejects the call instead of
+  drawing a gap. Results are
   kept in memory per tile source and place rounded to 0.01 degrees for the
   page's lifetime; nothing is stored on the visitor's device.
 - `ground({latitude, longitude, tiles, size, signal})`: resolves to a square

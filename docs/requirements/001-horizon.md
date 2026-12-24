@@ -94,8 +94,9 @@ flowchart TD
 
 ### Tests
 
-- Unit: `tests/skyline.test.mjs` and `tests/ground.test.mjs` on generated
-  fixture tiles.
+- Unit: `tests/skyline.test.mjs`, `tests/truth.test.mjs`,
+  `tests/edges.test.mjs` and `tests/ground.test.mjs` on generated fixture
+  tiles.
 - Integration: the role's compose deploy in Core serves a cached tile.
 - E2E: the role's `playwright.spec.js` loads a test page that draws the
   skyline from the deployed proxy.

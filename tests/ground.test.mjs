@@ -1,10 +1,20 @@
 import {afterEach, beforeEach, test} from "node:test";
 import assert from "node:assert/strict";
 import {TILE, ground, project, zoomFor} from "../horizon.mjs";
+import {landTiles} from "./landscape.mjs";
+import {bearingAndDistance, placeOf, travel} from "./reference.mjs";
 import {FakeCanvas, colourTiles} from "./tiles.mjs";
 
 const BERLIN = {latitude: 52.5, longitude: 13.4};
 const pixel = (image, column, row) => [...image.data.subarray((row * image.width + column) * 4, (row * image.width + column) * 4 + 4)];
+
+const markedTiles = (mark) => landTiles((point) => (bearingAndDistance(mark, placeOf(point)).metres <= 400 ? 32767 : 0));
+
+function middleOfMark({width, height, data}) {
+  const marked = Array.from({length: width * height}, (_, index) => index).filter((index) => data[index * 4] === 255);
+  const mean = (values) => values.reduce((sum, value) => sum + value + 0.5, 0) / values.length;
+  return {count: marked.length, column: mean(marked.map((index) => index % width)), row: mean(marked.map((index) => Math.floor(index / width)))};
+}
 
 beforeEach(() => {
   globalThis.OffscreenCanvas = FakeCanvas;
@@ -47,4 +57,16 @@ test("an aborted signal rejects the ground with an AbortError", async () => {
   const controller = new AbortController();
   controller.abort();
   await assert.rejects(ground({...BERLIN, size: 33, tiles: colourTiles([]), signal: controller.signal}), {name: "AbortError"});
+});
+
+test("a mark 10 km north-east lies there on the ground, at the equator, at 65 N and across the date line", async () => {
+  for (const place of [{latitude: 0, longitude: 20}, {latitude: 65, longitude: 25}, {latitude: 65, longitude: 179.95}, {latitude: -45, longitude: -179.99}]) {
+    const mark = placeOf(travel(place, 45, 10000));
+    const canvas = await ground({...place, size: 250, tiles: markedTiles(mark)});
+    const {column, row, count} = middleOfMark(canvas.image);
+    assert.ok(count > 0, `no mark at ${place.latitude}, ${place.longitude}`);
+    const east = (column - 125) * 200;
+    const north = (125 - row) * 200;
+    assert.ok(Math.abs(east - 7071) <= 200 && Math.abs(north - 7071) <= 200, `${east} m east, ${north} m north at ${place.latitude}, ${place.longitude}`);
+  }
 });
