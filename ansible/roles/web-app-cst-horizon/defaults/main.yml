@@ -32,6 +32,11 @@ HORIZON_UPSTREAM_CA: "/etc/ssl/certs/ca-certificates.crt"
 #   upstream request.
 HORIZON_MAX_ZOOM: 11
 
+# Param HORIZON_TILE_MAX_BYTES: largest tile, in bytes, the proxy takes from a
+#   map service, which must name the length. A picture of 256 by 256 pixels
+#   with 4 bytes each has 262144, so tiles of 512 pixels fit as well.
+HORIZON_TILE_MAX_BYTES: 2097152
+
 # Param HORIZON_CACHE_KEYS_SIZE: shared memory of the tile cache's key index;
 #   one megabyte holds about 8000 keys, so 20m hold about 160000 tiles.
 HORIZON_CACHE_KEYS_SIZE: "20m"

@@ -1,8 +1,9 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {skyline, zoomFor} from "../horizon.mjs";
+import {ground, skyline, zoomFor} from "../horizon.mjs";
 import {dice, fieldTiles, heightOn, hillField, landTiles, meridianTiles, smoothed} from "./landscape.mjs";
 import {bearingAndDistance, placeOf, referenceAngle, sightAngle, stepsOut, travel} from "./reference.mjs";
+import {colourTiles, elevationTiles} from "./tiles.mjs";
 
 const HUNDREDS = stepsOut(100, 100);
 const LOW_PLACES = {
@@ -83,6 +84,13 @@ test("every dry basin looks up at its mountains from its own depth", async () =>
     const profile = await skyline({latitude, longitude, tiles: meridianTiles((at) => (at < wall ? 200 : depth))});
     near(profile[270], sightAngle(depth + 2, 200, 4100), 0.15, `the mountain west of ${name}`);
   }
+});
+
+test("a basin west of Greenwich counts as one for a longitude counted from 0 to 360", async () => {
+  const [latitude, longitude, depth] = LOW_PLACES["Furnace Creek"];
+  const tiles = meridianTiles((at) => (at < longitude - 0.05 ? 200 : depth));
+  const [west, counted] = [await skyline({latitude, longitude, tiles}), await skyline({latitude, longitude: longitude + 360, tiles})];
+  near(counted[270], west[270], 0.01, "the mountain in the west");
 });
 
 test("a hill between the coast and a dry basin still sees the sea at sea level", async () => {
@@ -224,6 +232,26 @@ test("a tile service that misses one tile or sends a broken one rejects and is a
     assert.ok(asked.mock.callCount() > before, `${name}: the second call asked for no tile`);
     asked.mock.restore();
   }
+});
+
+test("a tile of more than 1024 pixels is refused", async (t) => {
+  t.after(() => {
+    delete globalThis.createImageBitmap;
+  });
+  t.mock.method(globalThis, "fetch", async () => ({ok: true, blob: async () => "a large picture"}));
+  for (const [width, height] of [[1025, 256], [256, 1025]]) {
+    globalThis.createImageBitmap = async () => ({width, height});
+    await assert.rejects(skyline({latitude: 46.5, longitude: 9.5, tiles: "https://large.example.org"}), /is larger than 1024 pixels/);
+  }
+});
+
+test("a place outside the globe is refused before any tile is asked for", async () => {
+  const seen = [];
+  for (const [latitude, longitude] of [[90.01, 0], [-90.01, 0], [0, 360.01], [0, 1e18], [0, -Infinity], [NaN, 0]]) {
+    await assert.rejects(skyline({latitude, longitude, tiles: elevationTiles(() => 0, seen)}), RangeError);
+    await assert.rejects(ground({latitude, longitude, size: 9, tiles: colourTiles(seen)}), RangeError);
+  }
+  assert.deepEqual(seen, []);
 });
 
 test("aborting one of two calls for the same place leaves the other one right", async () => {
