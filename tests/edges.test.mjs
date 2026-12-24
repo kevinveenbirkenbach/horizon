@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {ground, skyline, zoomFor} from "../horizon.mjs";
 import {dice, fieldTiles, heightOn, hillField, landTiles, meridianTiles, smoothed} from "./landscape.mjs";
 import {bearingAndDistance, placeOf, referenceAngle, sightAngle, stepsOut, travel} from "./reference.mjs";
-import {colourTiles, elevationTiles} from "./tiles.mjs";
+import {colourTiles, elevationTiles, pngHead} from "./tiles.mjs";
 
 const HUNDREDS = stepsOut(100, 100);
 const LOW_PLACES = {
@@ -216,14 +216,14 @@ test("an empty tile among good ones rejects, and the next call can still succeed
 });
 
 test("a tile service that misses one tile or sends a broken one rejects and is asked again", async (t) => {
-  const answers = {missing: {ok: false, status: 404}, broken: {ok: true, blob: async () => "no image"}};
+  const answers = {missing: {ok: false, status: 404}, page: {ok: true, blob: async () => new Blob(["<!doctype html><title>Sign in</title>"])}, broken: {ok: true, blob: async () => pngHead(256, 256, "IHDR")}};
   t.after(() => {
     delete globalThis.createImageBitmap;
   });
   globalThis.createImageBitmap = async () => {
     throw new DOMException("The source image could not be decoded.", "InvalidStateError");
   };
-  for (const [name, expected] of [["missing", /elevation tile .* answered HTTP 404/], ["broken", {name: "InvalidStateError"}]]) {
+  for (const [name, expected] of [["missing", /elevation tile .* answered HTTP 404/], ["page", /elevation tile .* is no PNG/], ["broken", {name: "InvalidStateError"}]]) {
     const asked = t.mock.method(globalThis, "fetch", async () => answers[name]);
     const call = () => skyline({latitude: 46.5, longitude: 9.5, tiles: `https://${name}.example.org`});
     await assert.rejects(call(), expected);
@@ -234,15 +234,34 @@ test("a tile service that misses one tile or sends a broken one rejects and is a
   }
 });
 
-test("a tile of more than 1024 pixels is refused", async (t) => {
+test("a tile of more than 1024 pixels is refused before the browser unpacks it", async (t) => {
   t.after(() => {
     delete globalThis.createImageBitmap;
   });
-  t.mock.method(globalThis, "fetch", async () => ({ok: true, blob: async () => "a large picture"}));
-  for (const [width, height] of [[1025, 256], [256, 1025]]) {
-    globalThis.createImageBitmap = async () => ({width, height});
-    await assert.rejects(skyline({latitude: 46.5, longitude: 9.5, tiles: "https://large.example.org"}), /is larger than 1024 pixels/);
+  const unpacked = [];
+  globalThis.createImageBitmap = async (file) => {
+    unpacked.push(file);
+    throw new DOMException("The source image could not be decoded.", "InvalidStateError");
+  };
+  const asked = (file, name) => {
+    const mocked = t.mock.method(globalThis, "fetch", async () => ({ok: true, blob: async () => file}));
+    return skyline({latitude: 46.5, longitude: 9.5, tiles: `https://${name}.example.org`}).finally(() => mocked.mock.restore());
+  };
+  const good = pngHead(256, 256, "IHDR");
+  const refused = {
+    wide: pngHead(1025, 256, "IHDR"),
+    high: pngHead(256, 1025, "IHDR"),
+    hidden: pngHead(256, 256, "CgBI"),
+    short: good.slice(0, 23),
+    foreign: new Blob([new Uint8Array(1), good.slice(1)]),
+    halfway: new Blob([good.slice(0, 4), new Uint8Array(4), good.slice(8)]),
+  };
+  for (const [name, file] of Object.entries(refused)) {
+    await assert.rejects(asked(file, name), /is no PNG of at most 1024 pixels a side/);
+    assert.equal(unpacked.length, 0, `${name}: the browser got the file`);
   }
+  await assert.rejects(asked(pngHead(1024, 1024, "IHDR"), "largest"), {name: "InvalidStateError"});
+  assert.ok(unpacked.length > 0);
 });
 
 test("a place outside the globe is refused before any tile is asked for", async () => {
@@ -250,6 +269,13 @@ test("a place outside the globe is refused before any tile is asked for", async 
   for (const [latitude, longitude] of [[90.01, 0], [-90.01, 0], [0, 360.01], [0, 1e18], [0, -Infinity], [NaN, 0]]) {
     await assert.rejects(skyline({latitude, longitude, tiles: elevationTiles(() => 0, seen)}), RangeError);
     await assert.rejects(ground({latitude, longitude, size: 9, tiles: colourTiles(seen)}), RangeError);
+  }
+  const tiles = async (...tile) => {
+    seen.push(tile);
+    return {width: 1, height: 1, data: new Uint8ClampedArray(4)};
+  };
+  for (const [latitude, longitude] of [["9", "35"], [9, "35"], ["9", 35], [9, null]]) {
+    await assert.rejects(ground({latitude, longitude, size: 9, tiles}), RangeError);
   }
   assert.deepEqual(seen, []);
 });

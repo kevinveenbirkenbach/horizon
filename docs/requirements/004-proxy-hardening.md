@@ -108,9 +108,12 @@ release: its hardening notes and its two leads that need validation.
 12. **Limits of a tile and a place** (*proposal*, 2026-12-24): the proxy takes
     a tile only with a `Content-Length` of at most `HORIZON_TILE_MAX_BYTES`,
     2 MiB; both map services name the length, and their tiles have about
-    50 to 140 KB. The library refuses a tile wider or higher than 1024 pixels
-    and a place beyond 90 degrees of latitude or 360 degrees of longitude, so
-    a page that counts longitudes from 0 to 360 still works.
+    50 to 140 KB. The library takes from a tile service only PNG files of at
+    most 1024 pixels a side; it reads both sides from the head of the file,
+    because a small file can unpack to gigabytes. It refuses a place beyond
+    90 degrees of latitude or 360 degrees of longitude, so a page that counts
+    longitudes from 0 to 360 still works, and `ground` one given as text,
+    because adding to a text would ask for thousands of tiles.
 
 ## Approach
 
@@ -222,15 +225,15 @@ flowchart TD
   of the workflow, so the criteria on its events stay open.
   In `tests/edges.test.mjs`: [ ] `a place outside the globe is refused
   before any tile is asked for`, [ ] `a tile of more than 1024 pixels is
-  refused` and [ ] `a basin west of Greenwich counts as one for a longitude
-  counted from 0 to 360`.
+  refused before the browser unpacks it` and [ ] `a basin west of Greenwich
+  counts as one for a longitude counted from 0 to 360`.
 - Integration: [ ] the job `proxy` of `ci.yml` renders the templates with
   the core repository's own includes, starts its openresty image with them
   and runs `tests/proxy/` against a recording upstream, for the header,
   method, `nginx -t`, conditional request, network and day limit criteria
-  and for the missing `X-Cache-Status` and the size of a tile; the IPv4-mapped addresses and the
-  cache path are not covered there, so their proof runs on a deployment of
-  the role.
+  and for the missing `X-Cache-Status` and the size of a tile; the
+  IPv4-mapped addresses and the cache path are not covered there, so their
+  proof runs on a deployment of the role.
 - E2E: [ ] the Playwright spec of the role still loads tiles through the
   proxy after the deploy; the workflow criteria are proved in a fixture
   repository, since `pull_request_target` runs only from the default branch.
