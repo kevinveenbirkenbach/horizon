@@ -162,18 +162,18 @@ flowchart TD
 - [x] Two IPv6 addresses of one /64 count against one rate bucket and two
   addresses of different /64 networks against two; two IPv4 addresses
   count against two buckets.
-- [ ] IPv4 clients that reach the listener as IPv4-mapped IPv6 addresses
+- [x] IPv4 clients that reach the listener as IPv4-mapped IPv6 addresses
   count per IPv4 address.
-- [ ] A client that got `HORIZON_DAY_LIMIT` tiles gets 429 for the next one,
+- [x] A client that got `HORIZON_DAY_LIMIT` tiles gets 429 for the next one,
   also for a cached one, while another client gets a whole view.
 - [x] Two IPv6 addresses of one /56 share the tiles of a day, two addresses
   of different /56 networks do not.
-- [ ] No answer to a visitor holds the header `X-Cache-Status`.
+- [x] No answer to a visitor holds the header `X-Cache-Status`.
 - [x] A tile without a `Content-Length` or above `HORIZON_TILE_MAX_BYTES`
   answers 502 and is not stored; an expired tile stays in use meanwhile.
-- [ ] `nginx -t` accepts the rendered `zones.conf.j2` and
+- [x] `nginx -t` accepts the rendered `zones.conf.j2` and
   `proxy.conf.j2`.
-- [ ] The tile location names the cache zone `horizon_cache`, whose path is
+- [x] The tile location names the cache zone `horizon_cache`, whose path is
   not the shared cache's, and a tile fetched through the proxy appears
   only under that path.
 
@@ -227,13 +227,12 @@ flowchart TD
   before any tile is asked for`, [x] `a tile of more than 1024 pixels is
   refused before the browser unpacks it` and [x] `a basin west of Greenwich
   counts as one for a longitude counted from 0 to 360`.
-- Integration: [ ] the job `proxy` of `ci.yml` renders the templates with
+- Integration: [x] the job `proxy` of `ci.yml` renders the templates with
   the core repository's own includes, starts its openresty image with them
   and runs `tests/proxy/` against a recording upstream, for the header,
-  method, `nginx -t`, conditional request, network and day limit criteria
-  and for the missing `X-Cache-Status` and the size of a tile; the
-  IPv4-mapped addresses and the cache path are not covered there, so their
-  proof runs on a deployment of the role.
+  method, `nginx -t` (as `openresty -T`), conditional request, network,
+  IPv4-mapped address, day limit and cache path criteria and for the
+  missing `X-Cache-Status` and the size of a tile.
 - E2E: [ ] the Playwright spec of the role still loads tiles through the
   proxy after the deploy; the workflow criteria are proved in a fixture
   repository, since `pull_request_target` runs only from the default branch.
