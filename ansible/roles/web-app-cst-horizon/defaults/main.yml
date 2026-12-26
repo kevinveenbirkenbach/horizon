@@ -12,7 +12,7 @@ HORIZON_MAP_UPSTREAM: "https://tile.openstreetmap.org"
 # Param HORIZON_USER_AGENT: User-Agent of every upstream request; the
 #   OpenStreetMap tile usage policy requires one that identifies the
 #   application and the deployment running it.
-HORIZON_USER_AGENT: "horizon-tile-proxy/0.1 (+https://github.com/kevinveenbirkenbach/horizon; {{ DOMAIN_PRIMARY }})"
+HORIZON_USER_AGENT: "horizon-tile-proxy (+https://github.com/kevinveenbirkenbach/horizon; {{ DOMAIN_PRIMARY }})"
 
 # Param HORIZON_CORS_ORIGIN_PATTERN: PCRE an `Origin` must match to read the
 #   tiles cross-origin; other origins get no Access-Control-Allow-Origin.
