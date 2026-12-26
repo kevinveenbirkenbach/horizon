@@ -106,9 +106,12 @@ flowchart TD
 
 - [ ] `ansible/` and `tests/proxy/` are gone, and the README links to the
   new repository.
+- [ ] The README of the new repository tells how to run the tests of
+  `tests/proxy/`, and the README here names them no longer.
 - [ ] The required check `test` is green without the job `proxy`.
-- [ ] `horizon.mjs` is the same file before and after the move
-  (`git diff --stat`).
+- [ ] `horizon.mjs` is the same file before and after the move:
+  `git diff --exit-code <commit before the move> <commit of the move> --
+  horizon.mjs` reports nothing.
 
 ### Tests
 
