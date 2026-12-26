@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.1] - 2026-12-26
+
+Changed:
+
+- Tile proxy: *HORIZON_USER_AGENT* names no version; it said 0.1 until now
+- Tests: visitor addresses in IPv6 form and the limit of a day are proven
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): tile proxy, tests
+
 ## [0.2.0] - 2026-12-24
 
 Added:
