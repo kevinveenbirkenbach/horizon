@@ -210,26 +210,35 @@ function relief({pick, loaded}, zoom, lowest) {
   };
 }
 
-const skylines = new Map();
+const profiles = new Map();
 
-export function rayAngle(height, place, eye, azimuth) {
-  let best = -90;
-  for (let distance = STEP; distance <= REACH; distance += STEP) {
+function rayAngles(height, place, eye, azimuth, bands) {
+  const best = bands.map(() => -90);
+  const end = bands[bands.length - 1];
+  let band = 0;
+  for (let distance = STEP; distance <= end; distance += STEP) {
+    while (distance > bands[band]) {
+      band += 1;
+    }
     const spot = destination(place.latitude, place.longitude, azimuth, distance);
     const ground = height(spot.latitude, spot.longitude);
     if (ground !== null) {
       const drop = (distance * distance * (1 - REFRACTION)) / (2 * EARTH);
-      best = Math.max(best, Math.atan2(ground - eye - drop, distance) / RAD);
+      best[band] = Math.max(best[band], Math.atan2(ground - eye - drop, distance) / RAD);
     }
   }
   return best;
 }
 
-export async function skyline({latitude, longitude, tiles, signal}) {
+export function rayAngle(height, place, eye, azimuth) {
+  return rayAngles(height, place, eye, azimuth, [REACH])[0];
+}
+
+async function profile({latitude, longitude, tiles, signal}, bands) {
   const place = rounded(latitude, longitude);
-  const key = `${place.latitude.toFixed(2)},${place.longitude.toFixed(2)}`;
+  const key = [place.latitude.toFixed(2), place.longitude.toFixed(2), ...bands].join(",");
   signal?.throwIfAborted();
-  const kept = skylines.get(tiles)?.get(key);
+  const kept = profiles.get(tiles)?.get(key);
   if (kept) {
     return kept;
   }
@@ -244,12 +253,33 @@ export async function skyline({latitude, longitude, tiles, signal}) {
     return meters === null ? base : meters;
   };
   const eye = terrain(place.latitude, place.longitude) + EYE;
-  const profile = Array.from({length: 360}, (_, azimuth) => Math.round(rayAngle(terrain, place, eye, azimuth) * 100) / 100);
-  if (!skylines.has(tiles)) {
-    skylines.set(tiles, new Map());
+  const rays = Array.from({length: 360}, (_, azimuth) => rayAngles(terrain, place, eye, azimuth, bands));
+  const angles = bands.map((_, band) => rays.map((ray) => Math.round(ray[band] * 100) / 100));
+  if (!profiles.has(tiles)) {
+    profiles.set(tiles, new Map());
   }
-  skylines.get(tiles).set(key, profile);
-  return profile;
+  profiles.get(tiles).set(key, angles);
+  return angles;
+}
+
+export async function skyline({latitude, longitude, tiles, signal}) {
+  const [angles] = await profile({latitude, longitude, tiles, signal}, [REACH]);
+  return angles;
+}
+
+function edgesOf(bands) {
+  const edges = Array.isArray(bands) ? [0, ...bands] : [];
+  const rising = edges.slice(1).every((to, band) => Number.isFinite(to) && Math.floor(to / STEP) > Math.floor(edges[band] / STEP));
+  if (edges.length < 2 || !rising || edges[edges.length - 1] > REACH) {
+    throw new RangeError(`horizon: \`bands\` must be a list of rising distances in metres with a multiple of ${STEP} in each band, the last at most ${REACH}`);
+  }
+  return edges;
+}
+
+export async function ridges({latitude, longitude, tiles, signal, bands}) {
+  const edges = edgesOf(bands);
+  const layers = await profile({latitude, longitude, tiles, signal}, edges.slice(1));
+  return layers.map((angles, band) => ({from: edges[band], to: edges[band + 1], angles: [...angles]}));
 }
 
 export async function ground({latitude, longitude, tiles, size, signal}) {

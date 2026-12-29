@@ -45,8 +45,8 @@ attribution, which the library exports as `credits`.
   - ArcticDEM: use, distribution and change without permission
   - ETOPO1, 3DEP, GMTED2010 and SRTM: public domain
 - **Changes**: Terrain Tiles merges the providers' data into one grid of
-  tiles; horizon computes the skyline from those tiles. No provider
-  endorses horizon.
+  tiles; horizon computes the skyline and its ridges from those tiles. No
+  provider endorses horizon.
 
 ## Map: OpenStreetMap
 
