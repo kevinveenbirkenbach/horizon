@@ -57,7 +57,7 @@ so that I can draw near hills darker and far mountains paler.
 5. **Memory**: answers are kept like those of `skyline`, per tile source,
    rounded place and list of bands. Rejected: keeping the tiles as well,
    because they take some megabytes per place. A page gets a copy of the
-   angles, so it cannot change what is kept.
+   angles from both calls, so it cannot change what is kept.
 6. **Name in the module**: `rayAngles` walks a ray and returns one angle per
    band. The exported `rayAngle`, which the README never named, stays and
    asks it for one band. Rejected: taking the old name away, because a page
@@ -109,7 +109,7 @@ Evidence of 2026-12-27, Node 24.24.0: `node --test tests/skyline.test.mjs`,
   for no tile, and other bands get their own answer.
   Evidence: "a second call for the same place and bands loads no tile".
 - [x] A page that changes the angles it got changes no later answer.
-  Evidence: "a page that changes the ridges it got".
+  Evidence: "a page that changes the ridges or the skyline it got".
 
 ### Refusals
 
@@ -123,7 +123,9 @@ Evidence of 2026-12-27, Node 24.24.0: `node --test tests/skyline.test.mjs`,
 
 ### Skyline
 
-- [x] `git diff --exit-code 64e330fe4bf1d1437cec25606f1241389e25799f --
+- [x] `ridges` came without a change to the old tests:
+  `git diff --exit-code 64e330fe4bf1d1437cec25606f1241389e25799f
+  0da509eca00a7ff48e85eb87c657ccf2d6299f96 --
   tests/edges.test.mjs tests/truth.test.mjs` reports nothing.
 - [x] The same command for `tests/skyline.test.mjs` takes away one line, the
   import of the module; the old tests stay as they were.

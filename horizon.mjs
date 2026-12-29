@@ -151,11 +151,18 @@ function surface(width, height) {
   return Object.assign(document.createElement("canvas"), {width, height});
 }
 
-async function layer(tiles, name, place, zoom, signal) {
-  signal?.throwIfAborted();
-  if (![place.latitude, place.longitude].every(Number.isFinite) || Math.abs(place.latitude) > 90 || Math.abs(place.longitude) > 360) {
+function refuseOutside({latitude, longitude}) {
+  if (Math.abs(latitude) > 90 || Math.abs(longitude) > 360) {
     throw new RangeError("horizon: `latitude` must be a number within 90 and `longitude` one within 360 degrees of 0");
   }
+}
+
+async function layer(tiles, name, place, zoom, signal) {
+  signal?.throwIfAborted();
+  if (![place.latitude, place.longitude].every(Number.isFinite)) {
+    throw new RangeError("horizon: `latitude` and `longitude` must be numbers");
+  }
+  refuseOutside(place);
   const read = reader(tiles);
   const wanted = tilesAround(place.latitude, place.longitude, zoom);
   const loaded = await Promise.all(wanted.map(({x, y}) => read(name, zoom, x, y, signal)));
@@ -238,6 +245,7 @@ async function profile({latitude, longitude, tiles, signal}, bands) {
   const place = rounded(latitude, longitude);
   const key = [place.latitude.toFixed(2), place.longitude.toFixed(2), ...bands].join(",");
   signal?.throwIfAborted();
+  refuseOutside({latitude, longitude});
   const kept = profiles.get(tiles)?.get(key);
   if (kept) {
     return kept;
@@ -264,7 +272,7 @@ async function profile({latitude, longitude, tiles, signal}, bands) {
 
 export async function skyline({latitude, longitude, tiles, signal}) {
   const [angles] = await profile({latitude, longitude, tiles, signal}, [REACH]);
-  return angles;
+  return [...angles];
 }
 
 function edgesOf(bands) {

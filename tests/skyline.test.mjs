@@ -212,14 +212,17 @@ test("a second call for the same place and bands loads no tile, and other bands 
   assert.deepEqual(await ridges({...moved, tiles}), await ridges({...moved, tiles: fieldTiles(HILLS)}));
 });
 
-test("a page that changes the ridges it got changes neither the skyline nor the next answer", async () => {
+test("a page that changes the ridges or the skyline it got changes no later answer", async () => {
   const tiles = fieldTiles(HILLS);
   const request = {...ALPS, tiles, bands: [25000]};
-  const [layer] = await ridges(request);
-  const before = [...layer.angles];
-  layer.angles.fill(7);
-  assert.deepEqual(await skyline({...ALPS, tiles}), before);
-  assert.deepEqual((await ridges(request))[0].angles, before);
+  const ofRidges = async () => (await ridges(request))[0].angles;
+  const ofSkyline = () => skyline({...ALPS, tiles});
+  const before = [...await ofSkyline()];
+  for (const angles of [ofSkyline, ofRidges]) {
+    (await angles()).fill(7);
+    assert.deepEqual(await ofSkyline(), before);
+    assert.deepEqual(await ofRidges(), before);
+  }
 });
 
 test("a band may be so narrow that it holds one point of the ground", async () => {

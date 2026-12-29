@@ -6,18 +6,21 @@ import {evaluate, fill, runs} from "./expression.mjs";
 const WORKFLOW = readFileSync(new URL("../workflows/automerge.yml", import.meta.url), "utf8");
 const [HEAD, ...STEPS] = WORKFLOW.split(/^ {6}- /m);
 const [, TYPES] = HEAD.match(/^ {2}pull_request_target:\n {4}types: \[(.*)\]$/m);
-const [, JOBS] = HEAD.split(/^jobs:$/m);
-const APPROVE = ["owner-label.sh", "approve.sh", "recheck.sh"];
-const WITHDRAW = ["revoke.sh"];
+const [, JOBS] = WORKFLOW.split(/^jobs:$/m);
+const SETUP = ["actions/checkout", "actions/create-github-app-token"];
+const APPROVE = [...SETUP, "owner-label.sh", "approve.sh", "recheck.sh"];
+const WITHDRAW = [...SETUP, "revoke.sh"];
 const NOTHING = [];
 const LABEL = {name: "operator-approved"};
 const OTHER = {name: "bug"};
 const USUAL = {repository: "owner/repo", base: "main", labels: [LABEL], draft: false, merged: false};
 
 const field = (block, key) => block.match(new RegExp(`^ *${key}: (.*)$`, "m"))?.[1];
-const condition = (block) => field(block, "if").match(/^\$\{\{ (.*) \}\}$/)[1];
-const script = (step) => step.match(/^ {8}run: bash \.github\/automerge\/(\S+)$/m)[1];
-const SCRIPTS = STEPS.filter((step) => field(step, "uses") === undefined);
+const condition = (block) => (field(block, "if") ?? "${{ success() }}").match(/^\$\{\{ (.*) \}\}$/)[1];
+const work = (step) => {
+  const [, action, script] = step.match(/^(?: {8})?(?:uses: ([^@\s]+)@.*|run: bash \.github\/automerge\/(\S+))$/m);
+  return action ?? script;
+};
 
 const event = (action, changes, more) => {
   const pull = {...USUAL, ...changes};
@@ -36,22 +39,22 @@ const running = (github, broken, end) => {
   const done = [];
   let status = "success";
   if (TYPES.split(", ").includes(github.event.action) && runs(condition(HEAD), {github}, status)) {
-    for (const step of SCRIPTS) {
+    for (const step of STEPS) {
       if (runs(condition(step), {github}, status)) {
         done.push(step);
-        status = script(step) === broken ? end : status;
+        status = work(step) === broken ? end : status;
       }
     }
   }
   return done;
 };
-const scripts = (...run) => running(...run).map(script);
+const works = (...run) => running(...run).map(work);
 const titles = (github) => running(github).filter((step) => field(step, "TITLE")).map((step) => fill(field(step, "TITLE"), {github}, "success"));
 
 const CASES = {
   "the label on a pull request against the default branch asks for the approval": [event("labeled", {}, {label: LABEL}), APPROVE],
   "the label on a pull request against another branch does nothing": [event("labeled", {base: "release"}, {label: LABEL}), NOTHING],
-  "the label on a draft does nothing": [event("labeled", {draft: true}, {label: LABEL}), NOTHING],
+  "the label on a draft ends after the setup and approves nothing": [event("labeled", {draft: true}, {label: LABEL}), SETUP],
   "another label does nothing": [event("labeled", {}, {label: OTHER}), NOTHING],
   "taking the label off withdraws the approval": [event("unlabeled", {labels: []}, {label: LABEL}), WITHDRAW],
   "taking the label off withdraws it against another branch too": [event("unlabeled", {labels: [], base: "release"}, {label: LABEL}), WITHDRAW],
@@ -67,28 +70,28 @@ const CASES = {
 };
 const [[LABELLED]] = Object.values(CASES);
 
-test("auto-merge: one job holds every step, and each step runs an action or one script under a condition", () => {
-  assert.equal(JOBS.match(/^ {2}\S+:$/gm).length, 1);
-  assert.equal(WORKFLOW.match(/\brun:/g).length, SCRIPTS.length);
-  assert.ok(SCRIPTS.every(condition));
+test("auto-merge: one job holds every step, and each step runs one action or one script, a script only under a condition", () => {
+  assert.equal(JOBS.match(/^ {2}[^\s#]/gm).length, 1);
+  assert.equal(WORKFLOW.match(/\b(?:run|uses):/g).length, STEPS.length);
+  assert.ok(STEPS.every((step) => work(step).includes("/") || field(step, "if")));
 });
 
 for (const [name, [github, expected]] of Object.entries(CASES)) {
   test(`auto-merge: ${name}`, () => {
-    assert.deepEqual(scripts(github), expected);
+    assert.deepEqual(works(github), expected);
   });
 }
 
 test("auto-merge: no event of a fork runs a step", () => {
   for (const [name, [{event: sent}]] of Object.entries(CASES)) {
-    assert.deepEqual(scripts({repository: "owner/another", event: sent}), NOTHING, name);
+    assert.deepEqual(works({repository: "owner/another", event: sent}), NOTHING, name);
   }
 });
 
 test("auto-merge: a refused label approves nothing, and what stands is checked again after every failure", () => {
-  assert.deepEqual(scripts(LABELLED, "owner-label.sh", "failure"), ["owner-label.sh", "recheck.sh"]);
-  assert.deepEqual(scripts(LABELLED, "approve.sh", "failure"), APPROVE);
-  assert.deepEqual(scripts(LABELLED, "approve.sh", "cancelled"), ["owner-label.sh", "approve.sh"]);
+  assert.deepEqual(works(LABELLED, "owner-label.sh", "failure"), [...SETUP, "owner-label.sh", "recheck.sh"]);
+  assert.deepEqual(works(LABELLED, "approve.sh", "failure"), APPROVE);
+  assert.deepEqual(works(LABELLED, "approve.sh", "cancelled"), [...SETUP, "owner-label.sh", "approve.sh"]);
 });
 
 test("auto-merge: every title says what happened and who did it", () => {
@@ -96,7 +99,7 @@ test("auto-merge: every title says what happened and who did it", () => {
   for (const [name, [github, expected]] of Object.entries(CASES)) {
     const {action, changes, sender} = github.event;
     const shown = titles(github);
-    assert.equal(shown.length > 0, expected.length > 0, name);
+    assert.equal(shown.length > 0, expected.length > SETUP.length, name);
     for (const title of shown) {
       assert.ok(title.includes(`@${sender.login}`) && title.includes(changes?.base?.ref.from ?? ""), `${name}: ${title}`);
     }
