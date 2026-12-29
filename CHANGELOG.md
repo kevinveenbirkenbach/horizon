@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.0] - 2026-12-29
+
+Added:
+
+- Ridges: *ridges()* returns the hills in bands, from near to far
+- Ridges: near hills can be drawn darker and far mountains paler
+
+Fixed:
+
+- Skyline: a place just off the globe, like 90.001 degrees, is refused
+- Skyline: a page that changes its result no longer changes later answers
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): skyline, ridges, tests
+
 ## [0.2.1] - 2026-12-26
 
 Changed:
