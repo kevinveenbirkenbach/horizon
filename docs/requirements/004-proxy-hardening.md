@@ -221,8 +221,10 @@ flowchart TD
   `tests/test-list.test.mjs`; the existing tests of that file keep passing.
   [x] `.github/automerge/automerge.test.mjs` runs the four scripts behind
   `operator-approved` against a stand-in for `gh`: who may approve, what is
-  approved, and what a removal withdraws. It does not read the conditions
-  of the workflow, so the criteria on its events stay open.
+  approved, and what a removal withdraws.
+  [x] `.github/automerge/events.test.mjs` reads the conditions and titles
+  of `automerge.yml` and evaluates them for every event the criteria name.
+  It does not run GitHub, so those criteria stay open until seen there.
   In `tests/edges.test.mjs`: [x] `a place outside the globe is refused
   before any tile is asked for`, [x] `a tile of more than 1024 pixels is
   refused before the browser unpacks it` and [x] `a basin west of Greenwich

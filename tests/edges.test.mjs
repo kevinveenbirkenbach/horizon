@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {ground, skyline, zoomFor} from "../horizon.mjs";
+import {ground, ridges, skyline, zoomFor} from "../horizon.mjs";
 import {dice, fieldTiles, heightOn, hillField, landTiles, meridianTiles, smoothed} from "./landscape.mjs";
 import {bearingAndDistance, placeOf, referenceAngle, sightAngle, stepsOut, travel} from "./reference.mjs";
 import {colourTiles, elevationTiles, pngHead} from "./tiles.mjs";
@@ -266,8 +266,10 @@ test("a tile of more than 1024 pixels is refused before the browser unpacks it",
 
 test("a place outside the globe is refused before any tile is asked for", async () => {
   const seen = [];
-  for (const [latitude, longitude] of [[90.01, 0], [-90.01, 0], [0, 360.01], [0, 1e18], [0, -Infinity], [NaN, 0]]) {
-    await assert.rejects(skyline({latitude, longitude, tiles: elevationTiles(() => 0, seen)}), RangeError);
+  for (const [latitude, longitude] of [[90.01, 0], [-90.01, 0], [90.001, 0], [-90.001, 0], [0, 360.01], [0, 360.001], [0, -360.001], [0, 1e18], [0, -Infinity], [NaN, 0]]) {
+    const tiles = elevationTiles(() => 0, seen);
+    await assert.rejects(skyline({latitude, longitude, tiles}), RangeError);
+    await assert.rejects(ridges({latitude, longitude, tiles, bands: [100]}), RangeError);
     await assert.rejects(ground({latitude, longitude, size: 9, tiles: colourTiles(seen)}), RangeError);
   }
   const tiles = async (...tile) => {

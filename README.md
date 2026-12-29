@@ -21,6 +21,20 @@ place never reaches a third party.
   drawing a gap. Results are
   kept in memory per tile source and place rounded to 0.01 degrees for the
   page's lifetime; nothing is stored on the visitor's device.
+- `ridges({latitude, longitude, tiles, signal, bands})`: resolves to the
+  ridges behind one another, so that a page can draw near hills darker and
+  far mountains paler. `bands` lists rising distances in metres up to at
+  most 25000, for example `[2000, 8000, 25000]`. The rays read the ground
+  every 100 m, so each band must hold a multiple of 100; any other list is
+  refused with a `RangeError`. Each band becomes one entry
+  `{from, to, angles}`, the nearest first: `angles` holds 360 elevation
+  angles like those of `skyline`, but only of the terrain beyond `from` and
+  up to `to`. A nearer band can hide a farther one, so draw the farthest band
+  first. The highest value over all bands is the skyline when the last band
+  ends at 25000, so a page that calls `ridges` needs no second call for it.
+  Method, limits and memory are those of `skyline`, with one answer kept per
+  list of bands. It reads the same elevation tiles, so the page shows the
+  same elevation credit.
 - `ground({latitude, longitude, tiles, size, signal})`: resolves to a square
   `OffscreenCanvas` of `size` pixels, a canvas element where the browser has
   none (draw either with `drawImage` or read it with `getImageData`) with the
@@ -39,19 +53,20 @@ place never reaches a third party.
 `<tiles>/elevation/{z}/{x}/{y}.png` and `<tiles>/map/{z}/{x}/{y}.png`,
 normally the `web-app-cst-horizon` proxy below. It may also be a function
 `(layer, zoom, x, y, signal)` resolving to `{width, height, data}` RGBA
-pixels, which tests and offline pages use. Both calls load at most 4 by 4
+pixels, which tests and offline pages use. Each call loads at most 4 by 4
 tiles at the highest zoom whose tile is at least 16.7 km wide at the place,
-and reject with an `AbortError` once `signal` aborts. They reject a place
-beyond 90 degrees of latitude or 360 degrees of longitude with a
+and rejects with an `AbortError` once `signal` aborts. All three reject a
+place beyond 90 degrees of latitude or 360 degrees of longitude with a
 `RangeError`; `ground` also one that comes as text instead of numbers. From
 a tile service they take only PNG files of at most 1024 pixels a side, and
 refuse any other file before the browser unpacks it.
 
 ```js
-import {credits, ground, skyline} from "https://cdn.example.org/horizon.mjs";
+import {credits, ground, ridges, skyline} from "https://cdn.example.org/horizon.mjs";
 
 const tiles = "https://horizon.example.org";
 const profile = await skyline({latitude: 47.42, longitude: 10.98, tiles});
+const layers = await ridges({latitude: 47.42, longitude: 10.98, tiles, bands: [2000, 8000, 25000]});
 const map = await ground({latitude: 47.42, longitude: 10.98, tiles, size: 512});
 ```
 
