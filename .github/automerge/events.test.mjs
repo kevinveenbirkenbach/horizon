@@ -16,10 +16,13 @@ const OTHER = {name: "bug"};
 const USUAL = {repository: "owner/repo", base: "main", labels: [LABEL], draft: false, merged: false};
 
 const field = (block, key) => block.match(new RegExp(`^ *${key}: (.*)$`, "m"))?.[1];
-const condition = (block) => (field(block, "if") ?? "${{ success() }}").match(/^\$\{\{ (.*) \}\}$/)[1];
+const condition = (block) => {
+  const written = field(block, "if");
+  return written === undefined ? "success()" : written.match(/^\$\{\{ (.*) \}\}$/)[1];
+};
 const work = (step) => {
   const [, action, script] = step.match(/^(?: {8})?(?:uses: ([^@\s]+)@.*|run: bash \.github\/automerge\/(\S+))$/m);
-  return action ?? script;
+  return action === undefined ? script : action;
 };
 
 const event = (action, changes, more) => {
