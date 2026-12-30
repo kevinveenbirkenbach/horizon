@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.1] - 2026-12-30
+
+Changed:
+
+- Role: passes the lint suite of infinito-nexus/core as a listed role
+- Role: *services.horizon* in *meta/services.yml* holds the fifteen settings
+- Role: *meta/legal.yml* declares that the day limit processes technical data
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): role, tile proxy, tests
+
 ## [0.3.0] - 2026-12-29
 
 Added:
