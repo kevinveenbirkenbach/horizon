@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
   await page.context().clearCookies();
 });
 
-test("the tile proxy answers on its canonical domain and refuses every other path", async ({ page }) => {
+test("guest: the tile proxy answers on its canonical domain and refuses every other path", async ({ page }) => {
   const response = await gotoOnion(page, `${horizonBaseUrl}/`);
   expect(response, "Expected a root response").toBeTruthy();
   expect(response.status(), "the root serves no page").toBe(404);
@@ -28,7 +28,7 @@ test("the tile proxy answers on its canonical domain and refuses every other pat
 });
 
 for (const layer of ["elevation", "map"]) {
-  test(`a ${layer} tile is served as PNG, the same one every time`, async ({ page }) => {
+  test(`guest: a ${layer} tile is served as PNG, the same one every time`, async ({ page }) => {
     const headers = { Origin: `https://www.${primaryDomain}` };
     const first = await page.request.get(`${horizonBaseUrl}/${layer}/${TILE}`, { headers });
     expect(first.status()).toBe(200);
@@ -40,7 +40,7 @@ for (const layer of ["elevation", "map"]) {
   });
 }
 
-test("only the deployment's own origins get tiles; foreign, lookalike and missing origins get 403", async ({ page }) => {
+test("guest: only the deployment's own origins get tiles; foreign, lookalike and missing origins get 403", async ({ page }) => {
   const own = `https://www.${primaryDomain}`;
   const allowed = await page.request.get(`${horizonBaseUrl}/elevation/${TILE}`, { headers: { Origin: own } });
   expect(allowed.status()).toBe(200);

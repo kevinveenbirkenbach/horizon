@@ -1,7 +1,7 @@
 ---
 galaxy_info:
   author: Kevin Veen-Birkenbach
-  description: "Same-origin caching proxy for elevation and map tiles, so pages draw the real skyline and the map around a visitor without telling a third party where they are"
+  description: "Caching proxy for elevation and map tiles that hides visitors from the tile services"
   license: MIT
   company: |
     Kevin Veen-Birkenbach

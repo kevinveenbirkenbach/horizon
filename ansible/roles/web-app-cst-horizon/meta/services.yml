@@ -1,9 +1,28 @@
 ---
 # nocheck: garbage-collector-required  the tiles live in the shared openresty proxy cache, whose inactive limit evicts them; the role runs no container
-# nocheck: playwright-service-flag -the tile proxy does not appear as a dashboard tile
-# nocheck: dynamic-flag
+# nocheck: dashboard, playwright-service-flag, dynamic-flag  the tile proxy serves pictures to other pages and has no page a dashboard tile could open
 dashboard:
   enabled: false
+  shared: false
+# nocheck: logout, dynamic-flag  the tile proxy has no accounts and no session to end
+logout:
+  enabled: false
+  shared: false
+# nocheck: sso, dynamic-flag  pages load the tiles for visitors without an account, so the proxy asks nobody to sign in
+sso:
+  enabled: false
+  shared: false
+  backchannel:
+    logout: "no, SSO is off for this role (`sso.enabled: false`)"
+    endpoint: "-"
+    documentation: "-"
+    session: "no SSO session"
+# nocheck: shared-provider  core's web-svc-menu registers the key; in a core without that role the key resolves to no role and nothing changes
+menu:
+  bond: 1
+  enabled: "{{ 'web-svc-menu' in group_names }}"
+  shared: "{{ 'web-svc-menu' in group_names }}"
+  folded: false
 # nocheck: playwright-service-flag -self-provider
 horizon:
   modes:
@@ -18,6 +37,28 @@ horizon:
   pids_limit: 32
   min_storage: "1GB"
   lifecycle: alpha
+  upstream:
+    elevation: "https://s3.amazonaws.com/elevation-tiles-prod/terrarium"
+    map: "https://tile.openstreetmap.org"
+    user_agent: "horizon-tile-proxy (+https://github.com/kevinveenbirkenbach/horizon; {{ DOMAIN_PRIMARY }})"
+    ca: "/etc/ssl/certs/ca-certificates.crt"
+  origin_pattern: "^https://([a-z0-9-]+\\.)*{{ DOMAIN_PRIMARY | regex_escape }}$"
+  tile:
+    max_zoom: 11
+    max_bytes: 2097152
+  cache:
+    keys_size: "20m"
+    max_size: "2g"
+    inactive: "7d"
+  limits:
+    client:
+      rate: 10
+      burst: 64
+    household:
+      day: 640
+    global:
+      rate: 50
+      burst: 200
 # nocheck: playwright-service-flag -design consumer, no Playwright surface (provider: web-svc-design)
 # nocheck: dynamic-flag
 # nocheck: design-off  Reason: serves PNG tiles under /elevation/ and /map/ only; '/' answers 404 (templates/proxy.conf.j2)
