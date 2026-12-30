@@ -56,30 +56,46 @@ together to `HORIZON_GLOBAL_RATE` per second with a burst of
 against that limit. An upstream gets 5 seconds to accept the connection
 and 15 seconds to answer.
 
+## Features
+
+- **Private tiles:** The tile services see the proxy, never the address,
+  browser or page of a visitor.
+- **Own cache:** A tile is fetched once and kept as long as its service
+  allows; an expired one stays in use while the service fails.
+- **Own pages only:** Only pages of the deployment get tiles; every other
+  origin gets 403.
+- **Fair use:** Limits per client, per household and day, and for all clients
+  together protect the tile services.
+- **No logs:** The proxy writes neither an access log nor an error log.
+
 ## Configuration
 
-| Variable | Default |
-| --- | --- |
-| `HORIZON_ELEVATION_UPSTREAM` | AWS Open Data Terrain Tiles, Terrarium encoding |
-| `HORIZON_MAP_UPSTREAM` | OpenStreetMap standard tiles |
-| `HORIZON_USER_AGENT` | names horizon, its repository and the primary domain |
-| `HORIZON_CORS_ORIGIN_PATTERN` | `https://` plus the primary domain or one of its subdomains |
-| `HORIZON_UPSTREAM_CA` | the front proxy image's public CA bundle |
-| `HORIZON_MAX_ZOOM` | 11, the library's highest zoom |
-| `HORIZON_TILE_MAX_BYTES` | 2 MiB per tile |
-| `HORIZON_CACHE_KEYS_SIZE` | 20m of key index |
-| `HORIZON_CACHE_MAX_SIZE` | 2g on disk |
-| `HORIZON_CACHE_INACTIVE` | 7 days |
-| `HORIZON_RATE` | 10 requests per second |
-| `HORIZON_BURST` | 64 requests |
-| `HORIZON_DAY_LIMIT` | 640 requests in 24 hours per household |
-| `HORIZON_GLOBAL_RATE` | 50 upstream fetches per second |
-| `HORIZON_GLOBAL_BURST` | 200 upstream fetches |
+The settings stand in `meta/services.yml` below `services.horizon`; an inventory
+overrides them at `applications.web-app-cst-horizon.services.horizon`. Each
+variable reads its setting.
+
+| Variable | Setting | Default |
+| --- | --- | --- |
+| `HORIZON_ELEVATION_UPSTREAM` | `upstream.elevation` | AWS Open Data Terrain Tiles, Terrarium encoding |
+| `HORIZON_MAP_UPSTREAM` | `upstream.map` | OpenStreetMap standard tiles |
+| `HORIZON_USER_AGENT` | `upstream.user_agent` | names horizon, its repository and the primary domain |
+| `HORIZON_CORS_ORIGIN_PATTERN` | `origin_pattern` | `https://` plus the primary domain or one of its subdomains |
+| `HORIZON_UPSTREAM_CA` | `upstream.ca` | the front proxy image's public CA bundle |
+| `HORIZON_MAX_ZOOM` | `tile.max_zoom` | 11, the library's highest zoom |
+| `HORIZON_TILE_MAX_BYTES` | `tile.max_bytes` | 2 MiB per tile |
+| `HORIZON_CACHE_KEYS_SIZE` | `cache.keys_size` | 20m of key index |
+| `HORIZON_CACHE_MAX_SIZE` | `cache.max_size` | 2g on disk |
+| `HORIZON_CACHE_INACTIVE` | `cache.inactive` | 7 days |
+| `HORIZON_RATE` | `limits.client.rate` | 10 requests per second |
+| `HORIZON_BURST` | `limits.client.burst` | 64 requests |
+| `HORIZON_DAY_LIMIT` | `limits.household.day` | 640 requests in 24 hours per household |
+| `HORIZON_GLOBAL_RATE` | `limits.global.rate` | 50 upstream fetches per second |
+| `HORIZON_GLOBAL_BURST` | `limits.global.burst` | 200 upstream fetches |
 
 The tile cache evicts a tile that nobody requested for
 `HORIZON_CACHE_INACTIVE` and the oldest tiles beyond `HORIZON_CACHE_MAX_SIZE`.
 
-## Credits
+## Tile sources
 
 - Elevation: Terrain Tiles by Mapzen and AWS Open Data with every source
   notice of <https://github.com/tilezen/joerd/blob/master/docs/attribution.md>,

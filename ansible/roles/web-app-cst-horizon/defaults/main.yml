@@ -2,76 +2,62 @@
 # Param HORIZON_ELEVATION_UPSTREAM: base URL of the Terrarium-encoded
 #   elevation tiles; the proxy appends `/{z}/{x}/{y}.png`. The AWS Open Data
 #   Terrain Tiles need no key and set no usage cap.
-HORIZON_ELEVATION_UPSTREAM: "https://s3.amazonaws.com/elevation-tiles-prod/terrarium"
-
 # Param HORIZON_MAP_UPSTREAM: base URL of the raster map tiles; the proxy
 #   appends `/{z}/{x}/{y}.png`. The OpenStreetMap standard tiles accept a
 #   caching proxy that sends a valid User-Agent and shows the attribution.
-HORIZON_MAP_UPSTREAM: "https://tile.openstreetmap.org"
-
 # Param HORIZON_USER_AGENT: User-Agent of every upstream request; the
 #   OpenStreetMap tile usage policy requires one that identifies the
 #   application and the deployment running it.
-HORIZON_USER_AGENT: "horizon-tile-proxy (+https://github.com/kevinveenbirkenbach/horizon; {{ DOMAIN_PRIMARY }})"
-
 # Param HORIZON_CORS_ORIGIN_PATTERN: PCRE an `Origin` must match to read the
 #   tiles cross-origin; other origins get no Access-Control-Allow-Origin.
 #   The primary domain and its subdomains are the deployment's own pages.
 #   Visitors of an onion page all have the server's own address, so a pattern
 #   that lets one in also puts them into one count of HORIZON_DAY_LIMIT.
-HORIZON_CORS_ORIGIN_PATTERN: "^https://([a-z0-9-]+\\.)*{{ DOMAIN_PRIMARY | regex_escape }}$"
-
 # Param HORIZON_UPSTREAM_CA: CA bundle inside the front proxy container that
 #   verifies the upstreams' TLS certificates; the Alpine-based openresty
 #   image ships the public CA bundle at this path.
-HORIZON_UPSTREAM_CA: "/etc/ssl/certs/ca-certificates.crt"
-
 # Param HORIZON_MAX_ZOOM: highest tile zoom the proxy passes upstream; equal
 #   to MAX_ZOOM of horizon.mjs, the zoom zoomFor() picks at the equator.
 #   Deeper zooms, and x or y outside 0 to 2^z - 1, get 404 without an
 #   upstream request.
-HORIZON_MAX_ZOOM: 11
-
 # Param HORIZON_TILE_MAX_BYTES: largest tile, in bytes, the proxy takes from a
 #   map service, which must name the length. A picture of 256 by 256 pixels
 #   with 4 bytes each has 262144, so tiles of 512 pixels fit as well.
-HORIZON_TILE_MAX_BYTES: 2097152
-
 # Param HORIZON_CACHE_KEYS_SIZE: shared memory of the tile cache's key index;
 #   one megabyte holds about 8000 keys, so 20m hold about 160000 tiles.
-HORIZON_CACHE_KEYS_SIZE: "20m"
-
 # Param HORIZON_CACHE_MAX_SIZE: disk limit of the tile cache; the oldest
 #   tiles go first, so tiles can never fill the disk the shared caches use.
-HORIZON_CACHE_MAX_SIZE: "2g"
-
 # Param HORIZON_CACHE_INACTIVE: time after which a tile nobody requested
 #   leaves the tile cache; seven days are what a browser keeps a tile.
-HORIZON_CACHE_INACTIVE: "7d"
-
 # Param HORIZON_RATE: sustained tile requests per second per client key: an
 #   IPv4 address or an IPv6 /64 network, the unit an end user holds.
 #   One skyline and one map ground load at most 32 tiles.
-HORIZON_RATE: 10
-
 # Param HORIZON_BURST: tile requests a client may send at once above the
 #   rate before it gets HTTP 429; two full loads fit.
-HORIZON_BURST: 64
-
 # Param HORIZON_DAY_LIMIT: tile requests, at least 1, that an IPv4 address or
 #   an IPv6 /56 network, the unit a household holds, may send within 24 hours
 #   of its first one before it gets HTTP 429; twenty full loads fit. The proxy
 #   serves the visitors of a page, not a bulk download. Visitors behind one
 #   shared address share the number: raise it where there are many of them.
-HORIZON_DAY_LIMIT: 640
-
 # Param HORIZON_GLOBAL_RATE: sustained upstream fetches per second of all
 #   clients together; only cache misses count, so many addresses cannot
 #   drive the upstreams beyond it while cached tiles stay unlimited by it.
 #   Five clients loading uncached places at the full per-address rate fit.
-HORIZON_GLOBAL_RATE: 50
-
 # Param HORIZON_GLOBAL_BURST: upstream fetches all clients together may
 #   cause at once above the global rate before they get HTTP 429; six full
 #   uncached loads fit.
-HORIZON_GLOBAL_BURST: 200
+HORIZON_ELEVATION_UPSTREAM: "{{ lookup('config', application_id, 'services.horizon.upstream.elevation') }}"
+HORIZON_MAP_UPSTREAM: "{{ lookup('config', application_id, 'services.horizon.upstream.map') }}"
+HORIZON_USER_AGENT: "{{ lookup('config', application_id, 'services.horizon.upstream.user_agent') }}"
+HORIZON_CORS_ORIGIN_PATTERN: "{{ lookup('config', application_id, 'services.horizon.origin_pattern') }}"
+HORIZON_UPSTREAM_CA: "{{ lookup('config', application_id, 'services.horizon.upstream.ca') }}"
+HORIZON_MAX_ZOOM: "{{ lookup('config', application_id, 'services.horizon.tile.max_zoom') | int }}"
+HORIZON_TILE_MAX_BYTES: "{{ lookup('config', application_id, 'services.horizon.tile.max_bytes') | int }}"
+HORIZON_CACHE_KEYS_SIZE: "{{ lookup('config', application_id, 'services.horizon.cache.keys_size') }}"
+HORIZON_CACHE_MAX_SIZE: "{{ lookup('config', application_id, 'services.horizon.cache.max_size') }}"
+HORIZON_CACHE_INACTIVE: "{{ lookup('config', application_id, 'services.horizon.cache.inactive') }}"
+HORIZON_RATE: "{{ lookup('config', application_id, 'services.horizon.limits.client.rate') | int }}"
+HORIZON_BURST: "{{ lookup('config', application_id, 'services.horizon.limits.client.burst') | int }}"
+HORIZON_DAY_LIMIT: "{{ lookup('config', application_id, 'services.horizon.limits.household.day') | int }}"
+HORIZON_GLOBAL_RATE: "{{ lookup('config', application_id, 'services.horizon.limits.global.rate') | int }}"
+HORIZON_GLOBAL_BURST: "{{ lookup('config', application_id, 'services.horizon.limits.global.burst') | int }}"

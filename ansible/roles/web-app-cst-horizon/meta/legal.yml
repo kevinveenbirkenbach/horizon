@@ -1,0 +1,18 @@
+---
+processing:
+  - purpose: security
+    data: [technical]
+    basis: legitimate_interests
+    retention: operator
+    recipients: []
+    evidence: HORIZON_DAY_LIMIT
+storage: []
+external_hosts: []
+ai:
+  interaction: false
+  synthetic: false
+  models: none
+publishes_user_content: false
+native_entry:
+  route: none
+  reason: "Serves map and elevation pictures only and has no page of its own to hold a menu entry."
