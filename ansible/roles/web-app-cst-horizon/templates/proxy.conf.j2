@@ -141,7 +141,7 @@ server
 
     proxy_set_header Host {{ upstream.hostname }};
     proxy_set_header User-Agent "{{ HORIZON_USER_AGENT }}";
-    proxy_set_header Referer "{{ lookup('tls', application_id, 'url.base') }}";
+    proxy_set_header Referer "{{ lookup('tls', lookup('domain', application_id), 'url.base') }}";
     proxy_ignore_headers X-Accel-Redirect X-Accel-Expires X-Accel-Limit-Rate X-Accel-Buffering X-Accel-Charset;
     proxy_set_header If-None-Match $http_if_none_match;
     proxy_set_header If-Modified-Since $http_if_modified_since;
