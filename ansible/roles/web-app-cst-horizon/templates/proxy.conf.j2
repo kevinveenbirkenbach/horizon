@@ -12,9 +12,10 @@ server
   {% set aca_origin = "$horizon_cors_origin always" %}
   {% include 'roles/sys-svc-proxy/templates/headers/access_control_allow.conf.j2' %}
 
-  access_log off;
+  access_log /dev/stdout {{ 'debug' if lookup('debug', 'sys-svc-webserver-core') | bool else 'redacted' }} if=$horizon_logged;
   error_log /dev/null crit;
   add_header Vary Origin always;
+  add_header Referrer-Policy no-referrer always;
   limit_req_status 429;
 
 {% if lookup('prometheus_integration_active', application_id) %}

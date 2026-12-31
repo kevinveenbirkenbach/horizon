@@ -37,9 +37,16 @@ with the type `image/png`, without a `Content-Encoding` and with a
 Of an answer 404 or 429 the visitor gets the status alone. Every other
 answer of the upstream counts as an error, 502 without a text, also a
 redirect, a page with the status 200, and a 304 the proxy did not ask for.
-The role's servers write neither an access log nor an error log, because a
-line there would hold the tile of a visitor's home next to their address or
-the time of their visit; an upstream that fails shows only as 502.
+No request below `/elevation/` or `/map/` gets an access line, and the role's
+servers write no error log, because a line there would hold the tile of a
+visitor's home next to their address or the time of their visit; an upstream
+that fails shows only as 502. The answers tell the browser to send no
+referrer, and `/favicon.ico`, which a browser that shows a tile asks for, gets
+no access line either. Every other request gets the access line that each site
+of the deployment writes, so an attack on this address is seen. A plain-HTTP
+request is the exception on an older core: its port-80 redirect server logs
+address and path before it redirects. The `http.conf.j2` of a current core has
+`access_log off`.
 Clients, an IPv4 address or an IPv6 /64 network each, are limited to
 `HORIZON_RATE` requests per second with a burst of
 `HORIZON_BURST`; an IPv4 address or an IPv6 /56 network, the unit a
@@ -66,7 +73,8 @@ and 15 seconds to answer.
   origin gets 403.
 - **Fair use:** Limits per client, per household and day, and for all clients
   together protect the tile services.
-- **No logs:** The proxy writes neither an access log nor an error log.
+- **No tile in a log:** The proxy writes no access line for a tile and no
+  error log.
 
 ## Configuration
 
