@@ -7,6 +7,7 @@ export const TILE = 256;
 export const MIN_TILE_METERS = 16700;
 export const MAX_ZOOM = 11;
 export const MAX_TILE_PIXELS = 1024;
+export const SLICE_MS = 8;
 const PNG = 0x89504e470d0a1a0an;
 const IHDR = 0x49484452;
 export const CIRCUMFERENCE = 40075016.686;
@@ -241,6 +242,31 @@ export function rayAngle(height, place, eye, azimuth) {
   return rayAngles(height, place, eye, azimuth, [REACH])[0];
 }
 
+function giveWay() {
+  return new Promise((resolve) => {
+    const {port1, port2} = new MessageChannel();
+    port1.onmessage = () => {
+      port1.close();
+      resolve();
+    };
+    port2.postMessage(null);
+  });
+}
+
+async function allRound(ray, signal) {
+  const rays = [];
+  let until = performance.now() + SLICE_MS;
+  for (let azimuth = 0; azimuth < 360; azimuth += 1) {
+    if (performance.now() >= until) {
+      await giveWay();
+      signal?.throwIfAborted();
+      until = performance.now() + SLICE_MS;
+    }
+    rays.push(ray(azimuth));
+  }
+  return rays;
+}
+
 async function profile({latitude, longitude, tiles, signal}, bands) {
   const place = rounded(latitude, longitude);
   const key = [place.latitude.toFixed(2), place.longitude.toFixed(2), ...bands].join(",");
@@ -261,7 +287,7 @@ async function profile({latitude, longitude, tiles, signal}, bands) {
     return meters === null ? base : meters;
   };
   const eye = terrain(place.latitude, place.longitude) + EYE;
-  const rays = Array.from({length: 360}, (_, azimuth) => rayAngles(terrain, place, eye, azimuth, bands));
+  const rays = await allRound((azimuth) => rayAngles(terrain, place, eye, azimuth, bands), signal);
   const angles = bands.map((_, band) => rays.map((ray) => Math.round(ray[band] * 100) / 100));
   if (!profiles.has(tiles)) {
     profiles.set(tiles, new Map());

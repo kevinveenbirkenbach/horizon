@@ -89,18 +89,32 @@ release: its hardening notes and its two leads that need validation.
    merge App binding of the required check, the writers of the repository)
    remain the owner's read-only check; the size of the global budget against
    the OpenStreetMap policy; starting agent sessions from `main`.
-10. **Tiles per day** (*proposal*, 2026-12-23): an IPv4 address or an IPv6 /56
-    network may ask for at most `HORIZON_DAY_LIMIT` tiles, 640, within 24
-    hours of its first request, cached ones included. A household holds a /56,
-    so the day has a key of its own beside the /64 of the rate. One place
-    needs at most 32, so twenty places fit; the proxy serves the visitors of a
-    page, not a bulk download. The count is one number per client in shared
-    memory, which holds no tile. Rejected: a second `limit_req` zone, because
-    its slowest rate, one request a minute, allows 1440 a day; counting
-    different tiles only, because the memory would then hold which client
-    looked at which place; an exception for the onion service, whose visitors
-    all have the server's own address, because its pages get no tile by
-    default (their `Origin` is a foreign one).
+10. **Tiles per day** (*proposal*, 2026-12-23, changed 2026-12-31): for an
+    IPv4 address or an IPv6 /56 network the proxy fetches at most
+    `HORIZON_DAY_LIMIT` tiles, 640, from the map services within 24 hours of
+    the first one. Until 2026-12-31 a cached tile counted too. A browser
+    keeps a tile per app because of `Vary: Origin`, so an office behind one
+    address used up its day after 40 to 71 changes between apps. A household
+    holds a /56, so the day has a key of its own beside the /64 of the rate.
+    One place needs at most 32, so twenty new places fit; the proxy serves
+    the visitors of a page, not a bulk download. The internal server counts,
+    because only requests the cache cannot answer reach it: it refuses a
+    household above its day before the global limit counts the request, and
+    counts a tile only once the global limit lets it through. The public
+    server asks the same count without counting, so that a household above its
+    day gets 429 for every tile and its answers stay without cache state
+    (decision 11). Rejected on
+    2026-12-31: one answer for all origins with `Access-Control-Allow-Origin:
+    *` and without `Vary`, because a browser would then hand a kept tile to a
+    foreign frame in a page of the deployment; a higher limit, because it
+    protects the map services less and only moves the day on which the office
+    runs out. The count is one number per client in shared memory, which
+    holds no tile. Rejected: a second `limit_req` zone, because its slowest
+    rate, one request a minute, allows 1440 a day; counting different tiles
+    only, because the memory would then hold which client looked at which
+    place; an exception for the onion service, whose visitors all have the
+    server's own address, because its pages get no tile by default (their
+    `Origin` is a foreign one).
 11. **Answers without cache state** (*proposal*, 2026-12-23): the visitor gets no
     `X-Cache-Status`, and a tile nobody asks for leaves the cache after 7
     days instead of 30, the time a browser keeps it. The tests count the
@@ -164,9 +178,13 @@ flowchart TD
   count against two buckets.
 - [x] IPv4 clients that reach the listener as IPv4-mapped IPv6 addresses
   count per IPv4 address.
-- [x] A client that got `HORIZON_DAY_LIMIT` tiles gets 429 for the next one,
-  also for a cached one, while another client gets a whole view.
-- [x] Two IPv6 addresses of one /56 share the tiles of a day, two addresses
+- [ ] After `HORIZON_DAY_LIMIT` tiles fetched for a client it gets 429 for
+  every tile, new, cached or expired, while another client gets a whole view
+  of new tiles.
+- [ ] More than `HORIZON_DAY_LIMIT` requests for cached tiles from a second
+  app of the deployment leave the day of the client whole; a foreign origin
+  gets 403 meanwhile.
+- [ ] Two IPv6 addresses of one /56 share the tiles of a day, two addresses
   of different /56 networks do not.
 - [x] No answer to a visitor holds the header `X-Cache-Status`.
 - [x] A tile without a `Content-Length` or above `HORIZON_TILE_MAX_BYTES`

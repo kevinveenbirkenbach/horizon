@@ -5,6 +5,7 @@ import {docker, startStand, until} from "./stand/stand.mjs";
 import {newTile, reader} from "./stand/visitor.mjs";
 
 const ABOVE_ONE_BURST = 96;
+const GLOBAL_REST = 5000;
 const HOME = {desk: "2001:db8:0:100::1", sofa: "2001:db8:0:1ff::1"};
 const NEIGHBOUR = "2001:db8:0:200::1";
 const ONE_NETWORK = ["2001:db8:0:300::1", "2001:db8:0:300::2"];
@@ -34,10 +35,10 @@ const cachedTile = async () => {
 
 const status = async (path, from) => (await stand.tile(path, {...reader(), from})).status;
 
-const tilesOfOneDay = async (path, from) => {
+const newTilesOfOneDay = async (from) => {
   let served = 0;
   await until(async () => {
-    served += (await status(path, from)) === 200;
+    served += (await status(newTile("elevation"), from)) === 200;
     return served === DAY_LIMIT;
   }, "the last tile of the day");
 };
@@ -54,8 +55,8 @@ test("two addresses of one IPv6 /64 share the burst, two of different networks d
 });
 
 test("a household with an IPv6 /56 shares the tiles of a day, its neighbour has their own", async () => {
-  const path = await cachedTile();
-  await tilesOfOneDay(path, HOME.desk);
-  assert.equal(await status(path, HOME.sofa), 429);
-  assert.equal(await status(path, NEIGHBOUR), 200);
+  await newTilesOfOneDay(HOME.desk);
+  await new Promise((done) => setTimeout(done, GLOBAL_REST));
+  assert.equal(await status(newTile("elevation"), HOME.sofa), 429);
+  assert.equal(await status(newTile("elevation"), NEIGHBOUR), 200);
 });

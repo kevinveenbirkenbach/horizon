@@ -1,9 +1,9 @@
 import {afterEach, beforeEach, test} from "node:test";
 import assert from "node:assert/strict";
 import {TILE, ground, project, zoomFor} from "../horizon.mjs";
-import {landTiles} from "./landscape.mjs";
-import {bearingAndDistance, placeOf, travel} from "./reference.mjs";
-import {FakeCanvas, colourTiles} from "./tiles.mjs";
+import {landTiles} from "./land/landscape.mjs";
+import {bearingAndDistance, placeOf, travel} from "./land/reference.mjs";
+import {FakeCanvas, colourTiles} from "./land/tiles.mjs";
 
 const BERLIN = {latitude: 52.5, longitude: 13.4};
 const pixel = (image, column, row) => [...image.data.subarray((row * image.width + column) * 4, (row * image.width + column) * 4 + 4)];

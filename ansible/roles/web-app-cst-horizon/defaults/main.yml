@@ -34,11 +34,12 @@
 #   One skyline and one map ground load at most 32 tiles.
 # Param HORIZON_BURST: tile requests a client may send at once above the
 #   rate before it gets HTTP 429; two full loads fit.
-# Param HORIZON_DAY_LIMIT: tile requests, at least 1, that an IPv4 address or
-#   an IPv6 /56 network, the unit a household holds, may send within 24 hours
-#   of its first one before it gets HTTP 429; twenty full loads fit. The proxy
-#   serves the visitors of a page, not a bulk download. Visitors behind one
-#   shared address share the number: raise it where there are many of them.
+# Param HORIZON_DAY_LIMIT: tiles, at least 1, that the proxy fetches from the
+#   map services for an IPv4 address or an IPv6 /56 network, the unit a
+#   household holds, within 24 hours of the first one before every further
+#   tile gets HTTP 429; twenty places nobody saw before fit. A tile the
+#   cache answers alone does not count, so an office behind one address can change between
+#   apps all day. The proxy serves the visitors of a page, not a bulk download.
 # Param HORIZON_GLOBAL_RATE: sustained upstream fetches per second of all
 #   clients together; only cache misses count, so many addresses cannot
 #   drive the upstreams beyond it while cached tiles stay unlimited by it.

@@ -1,9 +1,9 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {EARTH, EYE, REFRACTION, destination, rayAngle, ridges, skyline, zoomFor} from "../horizon.mjs";
-import {dice, fieldTiles, heightOn, hillField, landTiles, meridianTiles, smoothed} from "./landscape.mjs";
-import {bearingAndDistance, placeOf, referenceAngle, sightAngle, stepsOut} from "./reference.mjs";
-import {elevationTiles, meters} from "./tiles.mjs";
+import {dice, fieldTiles, heightOn, hillField, landTiles, meridianTiles, smoothed} from "./land/landscape.mjs";
+import {bearingAndDistance, placeOf, referenceAngle, sightAngle, stepsOut} from "./land/reference.mjs";
+import {elevationTiles, meters} from "./land/tiles.mjs";
 
 const BERLIN = {latitude: 52.5, longitude: 13.4};
 const DIP = -Math.sqrt((2 * EYE * (1 - REFRACTION)) / EARTH) * (180 / Math.PI);

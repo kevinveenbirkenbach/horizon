@@ -17,8 +17,9 @@ below 2^z; every other path returns 404, also one that names a tile with
 encoded characters, double slashes or dot segments. Tiles go only to
 requests whose `Origin` matches `HORIZON_CORS_ORIGIN_PATTERN`, by default the
 primary domain and its subdomains, which also get the CORS grant with
-`Vary: Origin`, so a browser caches each tile per origin; a missing or
-foreign `Origin` gets 403. Each tile is fetched from its upstream, whose
+`Vary: Origin`, so a browser caches each tile per origin and asks again in a
+second app, which the proxy answers from its cache; a missing or foreign
+`Origin` gets 403. Each tile is fetched from its upstream, whose
 TLS certificate is verified against `HORIZON_UPSTREAM_CA`, and kept in the
 proxy's own cache zone, apart from the front proxy's shared one, as long as
 the upstream's `Cache-Control` and `Expires` allow, 30 days when it sends
@@ -42,25 +43,32 @@ servers write no error log, because a line there would hold the tile of a
 visitor's home next to their address or the time of their visit; an upstream
 that fails shows only as 502. The answers tell the browser to send no
 referrer, and `/favicon.ico`, which a browser that shows a tile asks for, gets
-no access line either. Every other request gets the access line that each site
-of the deployment writes, so an attack on this address is seen. A plain-HTTP
+no access line either. Every other request gets an access line, so an attack on
+this address is seen: address, time, the first 16 characters of the method,
+path without the query, status and size, but neither browser nor referrer. The
+line has the role's own format, without the app and the class of request a
+current core adds to the lines of its other sites, and stays the same when the
+front proxy runs in debug mode. A plain-HTTP
 request is the exception on an older core: its port-80 redirect server logs
 address and path before it redirects. The `http.conf.j2` of a current core has
 `access_log off`.
 Clients, an IPv4 address or an IPv6 /64 network each, are limited to
 `HORIZON_RATE` requests per second with a burst of
-`HORIZON_BURST`; an IPv4 address or an IPv6 /56 network, the unit a
-household holds, may ask for `HORIZON_DAY_LIMIT` tiles within 24 hours of its
-first request. Above either the answer is HTTP 429. For the day limit the
-proxy keeps that address or network and a number in memory, not on disk, for
-at least 24 hours, and then until later requests clear it away, which can take
-another day or, on a quiet proxy, longer; a privacy notice should name this.
-A tile missing from the
-cache is fetched through an internal server on the Unix socket
-`HORIZON_FETCH_SOCKET`, which limits the upstream fetches of all clients
-together to `HORIZON_GLOBAL_RATE` per second with a burst of
-`HORIZON_GLOBAL_BURST` and answers 429 above it; cached tiles never count
-against that limit. An upstream gets 5 seconds to accept the connection
+`HORIZON_BURST`; above it the answer is HTTP 429. For an IPv4 address or an
+IPv6 /56 network, the unit a household holds, the proxy fetches at most
+`HORIZON_DAY_LIMIT` tiles from the map services within 24 hours of the first
+one. After that every tile gets HTTP 429, whether the cache holds it or not. A
+tile the cache answers alone does not count, so an office behind one address
+does not use up its day by changing between apps; asking the map service
+whether an expired tile is still valid counts as one fetch.
+For the day limit the proxy keeps that address or network and a number in
+memory, not on disk, for at least 24 hours, and then until later requests
+clear it away, which can take another day or, on a quiet proxy, longer; a
+privacy notice should name this. A tile missing from the cache is fetched
+through an internal server on the Unix socket `HORIZON_FETCH_SOCKET`, which
+limits the upstream fetches of all clients together to `HORIZON_GLOBAL_RATE`
+per second with a burst of `HORIZON_GLOBAL_BURST` and answers 429 above it;
+cached tiles never count against that limit. An upstream gets 5 seconds to accept the connection
 and 15 seconds to answer.
 
 ## Features
@@ -96,7 +104,7 @@ variable reads its setting.
 | `HORIZON_CACHE_INACTIVE` | `cache.inactive` | 7 days |
 | `HORIZON_RATE` | `limits.client.rate` | 10 requests per second |
 | `HORIZON_BURST` | `limits.client.burst` | 64 requests |
-| `HORIZON_DAY_LIMIT` | `limits.household.day` | 640 requests in 24 hours per household |
+| `HORIZON_DAY_LIMIT` | `limits.household.day` | 640 tiles fetched in 24 hours per household |
 | `HORIZON_GLOBAL_RATE` | `limits.global.rate` | 50 upstream fetches per second |
 | `HORIZON_GLOBAL_BURST` | `limits.global.burst` | 200 upstream fetches |
 
