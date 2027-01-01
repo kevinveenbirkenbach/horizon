@@ -110,10 +110,10 @@ test("no log names a tile, whatever the answer is", async () => {
 });
 
 test("a log line stays short, however long the method of the request is", async () => {
-  const method = "A".repeat(4000);
-  await stand.get("/long-method", {...reader(), method});
+  await stand.get("/long-method", {...reader(), method: "A".repeat(4000)});
   const line = await until(() => stand.logs().split("\n").find((written) => written.includes("/long-method")), "the log line of the long method");
-  assert.ok(line.length < method.length, line);
+  assert.match(line, /"A{16} /);
+  assert.doesNotMatch(line, /A{17}/);
 });
 
 test("neither an old tile nor a refusal nor a failure carries the header X-Cache-Status", async () => {
