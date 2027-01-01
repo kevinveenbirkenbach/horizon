@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.2] - 2027-01-01
+
+Changed:
+
+- Tile proxy: logs every request but tiles and the favicon; 0.3.1 logged none
+- Tile proxy: tells the browser to send no referrer
+- Role: one variant deploys the menu, the other leaves it out
+
+Fixed:
+
+- Role: passes the lint, variant and proxy tests of infinito-nexus/core 18
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): role, tile proxy, tests
+
 ## [0.3.1] - 2026-12-30
 
 Changed:
