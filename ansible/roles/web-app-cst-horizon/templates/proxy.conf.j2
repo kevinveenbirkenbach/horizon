@@ -1,3 +1,12 @@
+{% macro day_limit(phase, household, counted) %}
+    {{ phase }}_by_lua_block
+    {
+      local day = require("resty.limit.count").new("{{ HORIZON_DAY_ZONE }}", {{ HORIZON_DAY_LIMIT }}, 86400)
+      if not day:incoming(ngx.var.{{ household }}, {{ counted }}) then
+        return ngx.exit(ngx.HTTP_TOO_MANY_REQUESTS)
+      end
+    }
+{% endmacro %}
 server
 {
   server_name {{ domain }};
@@ -12,7 +21,7 @@ server
   {% set aca_origin = "$horizon_cors_origin always" %}
   {% include 'roles/sys-svc-proxy/templates/headers/access_control_allow.conf.j2' %}
 
-  access_log /dev/stdout {{ 'debug' if lookup('debug', 'sys-svc-webserver-core') | bool else 'redacted' }} if=$horizon_logged;
+  access_log /dev/stdout horizon if=$horizon_logged;
   error_log /dev/null crit;
   add_header Vary Origin always;
   add_header Referrer-Policy no-referrer always;
@@ -52,17 +61,16 @@ server
     {
       return 403;
     }
-    access_by_lua_block
+    set_by_lua_block $horizon_household
     {
-      local day = require("resty.limit.count").new("{{ HORIZON_DAY_ZONE }}", {{ HORIZON_DAY_LIMIT }}, 86400)
-      if not day:incoming(ngx.var.horizon_day_key, true) then
-        return ngx.exit(ngx.HTTP_TOO_MANY_REQUESTS)
-      end
+      return ngx.encode_base64(ngx.var.horizon_day_key)
     }
+{{ day_limit('access', 'horizon_household', 'false') }}
     proxy_pass http://unix:{{ HORIZON_FETCH_SOCKET }}:/{{ layer.name }}/$horizon_z/$horizon_x/$horizon_y.png;
     proxy_pass_request_headers off;
     proxy_pass_request_body off;
     proxy_set_header Content-Length "";
+    proxy_set_header X-Horizon-Household $horizon_household;
     {% include 'roles/sys-svc-proxy/templates/headers/upstream_strips.conf.j2' %}
     proxy_cache {{ HORIZON_CACHE_ZONE }};
     proxy_cache_key "horizon-stripped:{{ layer.name }}:$horizon_z/$horizon_x/$horizon_y";
@@ -123,6 +131,8 @@ server
 {% set upstream = layer.upstream | urlsplit %}
   location ~ "^/{{ layer.name }}/(?<horizon_tile>[0-9]+/[0-9]+/[0-9]+)\.png$"
   {
+{{ day_limit('rewrite', 'http_x_horizon_household', 'false') }}
+{{ day_limit('access', 'http_x_horizon_household', 'true') }}
     limit_req zone={{ HORIZON_GLOBAL_ZONE }} burst={{ HORIZON_GLOBAL_BURST }} nodelay;
     resolver {{ NETWORK_PUBLIC_DNS_RESOLVERS | join(' ') }} ipv6={{ NETWORK_IPV6_ENABLED | on_off }} valid=300s;
     set $horizon_upstream_{{ loop.index }} {{ upstream.hostname }}{{ (':' ~ upstream.port) if upstream.port else '' }};

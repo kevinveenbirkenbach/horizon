@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {Worker} from "node:worker_threads";
 
 const BANDS = [-80, -60, -40, -20, 0, 20, 40, 60];
-const comparisons = BANDS.map((south) => once(new Worker(new URL("./truth.mjs", import.meta.url), {workerData: south}), "message"));
+const comparisons = BANDS.map((south) => once(new Worker(new URL("./land/truth.mjs", import.meta.url), {workerData: south}), "message"));
 const middle = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
 for (const [index, south] of BANDS.entries()) {

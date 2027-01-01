@@ -109,6 +109,13 @@ test("no log names a tile, whatever the answer is", async () => {
   assert.deepEqual(lines.filter((line) => TILE_PATH.test(line) || line.includes("/favicon.ico")), []);
 });
 
+test("a log line stays short, however long the method of the request is", async () => {
+  const method = "A".repeat(4000);
+  await stand.get("/long-method", {...reader(), method});
+  const line = await until(() => stand.logs().split("\n").find((written) => written.includes("/long-method")), "the log line of the long method");
+  assert.ok(line.length < method.length, line);
+});
+
 test("neither an old tile nor a refusal nor a failure carries the header X-Cache-Status", async () => {
   const [path, failed] = [newTile("map"), newTile("map")];
   const from = newVisitor();

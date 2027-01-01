@@ -1,9 +1,9 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {ground, ridges, skyline, zoomFor} from "../horizon.mjs";
-import {dice, fieldTiles, heightOn, hillField, landTiles, meridianTiles, smoothed} from "./landscape.mjs";
-import {bearingAndDistance, placeOf, referenceAngle, sightAngle, stepsOut, travel} from "./reference.mjs";
-import {colourTiles, elevationTiles, pngHead} from "./tiles.mjs";
+import {dice, fieldTiles, heightOn, hillField, landTiles, meridianTiles, smoothed} from "./land/landscape.mjs";
+import {bearingAndDistance, placeOf, referenceAngle, sightAngle, stepsOut, travel} from "./land/reference.mjs";
+import {colourTiles, elevationTiles, pngHead} from "./land/tiles.mjs";
 
 const HUNDREDS = stepsOut(100, 100);
 const LOW_PLACES = {

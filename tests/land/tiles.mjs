@@ -1,4 +1,4 @@
-import {EARTH, TILE, unproject} from "../horizon.mjs";
+import {EARTH, TILE, unproject} from "../../horizon.mjs";
 
 const RAD = Math.PI / 180;
 

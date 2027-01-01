@@ -20,7 +20,9 @@ place never reaches a third party.
   ground counts as flat. A missing elevation tile rejects the call instead of
   drawing a gap. Results are
   kept in memory per tile source and place rounded to 0.01 degrees for the
-  page's lifetime; nothing is stored on the visitor's device.
+  page's lifetime; nothing is stored on the visitor's device. The rays give
+  way to the page every 8 ms, so a slow device scrolls and answers clicks
+  meanwhile.
 - `ridges({latitude, longitude, tiles, signal, bands})`: resolves to the
   ridges behind one another, so that a page can draw near hills darker and
   far mountains paler. `bands` lists rising distances in metres up to at
@@ -77,8 +79,9 @@ serves `horizon.<primary domain>` with `/elevation/` and `/map/`, caches
 every tile in the front proxy as long as the upstream's caching headers
 allow (30 days without them) and somebody asks for it once in seven days,
 sends an identifying User-Agent and its own origin as referrer, strips
-cookies and client identity, limits each client per second and per day and
-grants CORS only to the deployment's own origins. See its
+cookies and client identity, limits the requests of each client per second
+and the tiles it fetches for a household per day, and grants CORS only to the
+deployment's own origins. See its
 [README](ansible/roles/web-app-cst-horizon/README.md).
 
 ## Development

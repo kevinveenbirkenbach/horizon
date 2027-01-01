@@ -1,5 +1,5 @@
 import {parentPort, workerData} from "node:worker_threads";
-import {skyline, zoomFor} from "../horizon.mjs";
+import {skyline, zoomFor} from "../../horizon.mjs";
 import {dice, fieldTiles, heightOn, hillField, smoothed} from "./landscape.mjs";
 import {referenceAngle, stepsOut} from "./reference.mjs";
 
