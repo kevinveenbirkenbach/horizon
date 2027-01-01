@@ -67,7 +67,7 @@ for (const [status, body] of [[200, TILE], [404, Buffer.alloc(0)]]) {
     stand.upstream.answer = () => ({...tileWith(UPSTREAM_HEADERS), status});
     for (const _ of ["new", "cached"]) {
       const answer = await stand.tile(path, reader());
-      assert.deepEqual([answer.status, answer.headers["x-cache-status"]], [status, undefined]);
+      assert.deepEqual([answer.status, answer.headers["x-cache-status"], answer.headers["referrer-policy"]], [status, undefined, "no-referrer"]);
       assert.deepEqual(answer.body, body);
       assert.ok(!JSON.stringify(answer.headers).includes(MARK), JSON.stringify(answer.headers));
     }
@@ -96,12 +96,17 @@ test("no log names a tile, whatever the answer is", async () => {
   assert.equal((await stand.tile(failed, {...reader(), from})).status, 502);
   const crowd = await Promise.all(Array.from({length: 200}, () => stand.tile(served, {...reader(), from})));
   assert.ok(crowd.some(({status}) => status === 429));
-  await stand.get("/marker", {...reader(), Host: "localhost"});
+  const refused = ["/elevation/19/281456/182345.png", "/map/19/281456/182345.png", served.replace("elevation", "Elevation"), `/${failed}/`];
+  for (const path of refused) {
+    assert.equal((await stand.tile(path, {...reader(), from})).status, 404);
+  }
+  assert.equal((await stand.get("/favicon.ico", {...reader(), from, Referer: `https://${HOST}${served}`})).status, 404);
+  assert.equal((await stand.get("/marker", {...reader(), from})).status, 404);
   const lines = await until(() => {
     const written = stand.logs().split("\n");
     return written.some((line) => line.includes("/marker")) && written;
-  }, "the log line of a request for another host");
-  assert.deepEqual(lines.filter((line) => TILE_PATH.test(line)), []);
+  }, "the log line of a request for no tile");
+  assert.deepEqual(lines.filter((line) => TILE_PATH.test(line) || line.includes("/favicon.ico")), []);
 });
 
 test("neither an old tile nor a refusal nor a failure carries the header X-Cache-Status", async () => {

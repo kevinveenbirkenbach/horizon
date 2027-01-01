@@ -5,6 +5,13 @@ map $binary_remote_addr $horizon_client_key
   "~(?s)^(?<horizon_v6_net>.{8}).{8}$" $horizon_v6_net;
 }
 
+map $uri $horizon_logged
+{
+  default 1;
+  /favicon.ico 0;
+  "~*^/({{ HORIZON_LAYERS | map(attribute='name') | join('|') }})/" 0;
+}
+
 limit_req_zone $horizon_client_key zone={{ HORIZON_RATE_ZONE }}:10m rate={{ HORIZON_RATE }}r/s;
 
 map $horizon_client_key $horizon_day_key

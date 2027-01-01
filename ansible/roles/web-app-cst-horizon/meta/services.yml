@@ -4,11 +4,11 @@
 dashboard:
   enabled: false
   shared: false
-# nocheck: logout, dynamic-flag  the tile proxy has no accounts and no session to end
+# nocheck: logout, dynamic-flag, playwright-service-flag  the tile proxy has no accounts and no session to end
 logout:
   enabled: false
   shared: false
-# nocheck: sso, dynamic-flag  pages load the tiles for visitors without an account, so the proxy asks nobody to sign in
+# nocheck: sso, dynamic-flag, playwright-service-flag  pages load the tiles for visitors without an account, so the proxy asks nobody to sign in
 sso:
   enabled: false
   shared: false
