@@ -19,14 +19,17 @@ const NO_TILES = {
   "a double slash in front": "//elevation/10/1/1.png",
   "a double slash inside": "/elevation//10/1/1.png",
   "a dot segment": "/elevation/./10/1/1.png",
-  "a parent segment": "/map/../elevation/10/1/1.png",
-  "an encoded parent segment": "/map/%2e%2e/elevation/10/1/1.png",
-  "a parent segment out of the tiles": "/elevation/10/1/../../../etc/passwd",
   "a second address": "/elevation/10/1/1.png@other.upstream.test/",
   "a path behind the tile": "/elevation/10/1/1.png/",
   "another picture format": "/elevation/10/1/1.jpg",
   "another layer": "/other/10/1/1.png",
   "capital letters": "/ELEVATION/10/1/1.png",
+};
+
+const REFUSED_BY_CORE = {
+  "a parent segment": "/map/../elevation/10/1/1.png",
+  "an encoded parent segment": "/map/%2e%2e/elevation/10/1/1.png",
+  "a parent segment out of the tiles": "/elevation/10/1/../../../etc/passwd",
 };
 
 let stand;
@@ -41,8 +44,10 @@ const assertNotFetched = async (path, options, expected) => {
   assert.equal(stand.upstream.requests.length, before);
 };
 
-for (const [label, path] of Object.entries(NO_TILES)) {
-  test(`${label} never reaches the upstream`, () => assertNotFetched(path, reader(), 404));
+for (const [paths, status] of [[NO_TILES, 404], [REFUSED_BY_CORE, 400]]) {
+  for (const [label, path] of Object.entries(paths)) {
+    test(`${label} answers ${status} and never reaches the upstream`, () => assertNotFetched(path, reader(), status));
+  }
 }
 
 for (const method of ["POST", "PUT", "PATCH", "DELETE", "OPTIONS", "PROPFIND"]) {
