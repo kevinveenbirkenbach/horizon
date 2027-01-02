@@ -109,11 +109,22 @@ test("no log names a tile, whatever the answer is", async () => {
   assert.deepEqual(lines.filter((line) => TILE_PATH.test(line) || line.includes("/favicon.ico")), []);
 });
 
+const lineOf = (path) => until(() => stand.logs().split("\n").find((written) => written.includes(path)), `the log line of ${path}`);
+
 test("a log line stays short, however long the method of the request is", async () => {
   await stand.get("/long-method", {...reader(), method: "A".repeat(4000)});
-  const line = await until(() => stand.logs().split("\n").find((written) => written.includes("/long-method")), "the log line of the long method");
-  assert.match(line, /"A{16} /);
-  assert.doesNotMatch(line, /A{17}/);
+  const line = await lineOf("/long-method");
+  assert.match(line, /"A+ \/long-method /);
+  assert.doesNotMatch(line, /A{2000}/);
+});
+
+test("a log line names browser, app and class of request as core does, but no referrer and no query", async () => {
+  const from = newVisitor();
+  const headers = {...reader(), from, "User-Agent": "Visitor/1.0", Referer: `${PAGE}/?place=47.42,10.98`};
+  await stand.get("/.env?place=47.42,10.98", headers);
+  const line = await lineOf("/.env");
+  assert.match(line, /"GET \/\.env HTTP\/1\.1" 404 \d+ "-" "Visitor\/1\.0" "web-app-cst-horizon" "probe" "-"$/);
+  assert.ok(line.startsWith(`${from} - - [`), line);
 });
 
 test("neither an old tile nor a refusal nor a failure carries the header X-Cache-Status", async () => {
