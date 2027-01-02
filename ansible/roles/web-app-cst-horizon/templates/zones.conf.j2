@@ -12,13 +12,10 @@ map $uri $horizon_logged
   "~*^/({{ HORIZON_LAYERS | map(attribute='name') | join('|') }})/" 0;
 }
 
-map $request_method $horizon_logged_method
-{
-  default "-";
-  "~^(?<horizon_method_start>.{1,16})" $horizon_method_start;
-}
-
-log_format horizon '$remote_addr - - [$time_local] "$horizon_logged_method $infinito_access_log_path $server_protocol" $status $body_bytes_sent "-" "-"';
+log_format horizon '$remote_addr - - [$time_local] '
+                   '"$infinito_access_log_method $infinito_access_log_path $infinito_access_log_protocol" $status $body_bytes_sent '
+                   '"-" "$infinito_access_log_agent" '
+                   '"$infinito_app" "$infinito_request_class" "$infinito_onion"';
 
 limit_req_zone $horizon_client_key zone={{ HORIZON_RATE_ZONE }}:10m rate={{ HORIZON_RATE }}r/s;
 

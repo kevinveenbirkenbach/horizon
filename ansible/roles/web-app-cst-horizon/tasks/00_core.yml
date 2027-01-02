@@ -1,6 +1,14 @@
 ---
 - include_tasks: utils/once/flag.yml
 
+- name: "🛑 Stop on a core without the fields of the access line"
+  ansible.builtin.assert:
+    that: lookup('path_absolute', 'roles/sys-svc-webserver-core/templates/access_log_fields.conf.j2') is file
+    fail_msg: >-
+      {{ application_id }} writes an access line with fields that Infinito.Nexus
+      Core has since 18.1.0, and on an older core the front proxy of every site
+      would no longer start. Use core 18.1.0 or newer, or horizon 0.3.2.
+
 - name: "🚦 Declare the tile rate zone of '{{ application_id }}'"
   stack_host_template:
     src: zones.conf.j2

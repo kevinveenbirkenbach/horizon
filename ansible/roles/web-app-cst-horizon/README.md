@@ -44,14 +44,14 @@ visitor's home next to their address or the time of their visit; an upstream
 that fails shows only as 502. The answers tell the browser to send no
 referrer, and `/favicon.ico`, which a browser that shows a tile asks for, gets
 no access line either. Every other request gets an access line, so an attack on
-this address is seen: address, time, the first 16 characters of the method,
-path without the query, status and size, but neither browser nor referrer. The
-line has the role's own format, without the app and the class of request a
-current core adds to the lines of its other sites, and stays the same when the
-front proxy runs in debug mode. A plain-HTTP
-request is the exception on an older core: its port-80 redirect server logs
-address and path before it redirects. The `http.conf.j2` of a current core has
-`access_log off`.
+this address is seen. It is the line core writes for its other sites: address,
+time, method, path without the query, status, size, browser, app, class of
+request and a mark for the onion address, each text cut to core's longest
+logged field. Only the referrer stays out, because it can name the page a
+visitor came from, and the line stays the same when the front proxy runs in
+debug mode. Address and browser can be personal data; a privacy notice should
+name them. The fields come from Infinito.Nexus Core 18.1.0 or newer; on an
+older core the role stops before it writes a file.
 Clients, an IPv4 address or an IPv6 /64 network each, are limited to
 `HORIZON_RATE` requests per second with a burst of
 `HORIZON_BURST`; above it the answer is HTTP 429. For an IPv4 address or an

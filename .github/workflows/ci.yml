@@ -58,7 +58,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: infinito-nexus/core
-          ref: df5efa1180b3c884e432343cd88ec53b6b857a1f
+          ref: 7182dcbe89fea0812a17b95566d2f997d51c2871
           path: core
           persist-credentials: false
           sparse-checkout: |

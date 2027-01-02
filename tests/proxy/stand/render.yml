@@ -13,6 +13,8 @@
     files:
       - src: roles/sys-svc-webserver-core/templates/nginx.conf.j2
         dest: "{{ lookup('nginx', 'files.configuration') }}"
+      - src: roles/sys-svc-webserver-core/templates/access_log_fields.conf.j2
+        dest: "{{ lookup('nginx', 'directories.configuration.base') }}access_log_fields.conf"
       - src: roles/sys-svc-webserver-core/templates/default_server.conf.j2
         dest: "{{ global_folder }}default_server.conf"
       - src: roles/web-app-cst-horizon/templates/zones.conf.j2
